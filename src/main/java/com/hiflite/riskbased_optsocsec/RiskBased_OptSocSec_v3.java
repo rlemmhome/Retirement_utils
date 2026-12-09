@@ -1,6 +1,6 @@
 // ==============================================================
 // RiskBased_OptSocSec_v3.java
-// Last modified: Wednesday, December 9, 2026 at 11:28 AM MST (UTC-7)
+// Last modified: Wednesday, December 9, 2026 at 1:59 PM MST (UTC-7)
 // ==============================================================
 package com.hiflite.riskbased_optsocsec;
 
@@ -115,7 +115,7 @@ public class RiskBased_OptSocSec_v3 extends JFrame {
     // "Last modified" line on each edit.
     private static final String APP_NAME = "Retirement Cash-Flow and PoS Simulator";
     private static final String APP_VERSION = "v3";
-    private static final String BUILD_STAMP = "Wednesday, December 9, 2026 at 11:28 AM MST (UTC-7)";
+    private static final String BUILD_STAMP = "Wednesday, December 9, 2026 at 1:59 PM MST (UTC-7)";
     private static String windowTitle() {
         return APP_NAME + " -- " + APP_VERSION + " (" + BUILD_STAMP + ")";
     }
@@ -3875,8 +3875,10 @@ public class RiskBased_OptSocSec_v3 extends JFrame {
                             + "and, once MAGI passes $250,000 joint / $200,000 single, the 3.8% NIIT on<br>"
                             + "the cash reserve interest.<br>"
                             + "(State defaults to Arizona; Colorado, Florida, Idaho, Nevada, Oklahoma<br>"
-                            + "and Custom are on the Tax Engine card.) When OFF, reverts to the legacy flat escalator. Hover<br>"
-                            + "a cell for that year's breakdown. See the Assumptions &amp; Methods tab.</html>";
+                            // v3 2026-12-09 (Q66): line breaks only -- this line no longer sets the box width.
+                            + "and Custom are on the Tax Engine card.) When OFF, reverts to the legacy<br>"
+                            + "flat escalator. Hover a cell for that year's breakdown. See the<br>"
+                            + "Assumptions &amp; Methods tab.</html>";
                     case COL_IRMAA -> "<html><b>IRMAA -- Medicare Part B + D surcharge (per Medicare enrollee)</b><br>"
                             + "Assessed on your MAGI from 2 years prior (the IRMAA lookback), against the thresholds<br>"
                             + "for THAT return's filing status -- a survivor stays on the joint thresholds for two years.<br>"
@@ -16035,9 +16037,10 @@ public class RiskBased_OptSocSec_v3 extends JFrame {
                                     + "income: taxable Social Security (provisional-income formula), the<br>"
                                     + "Traditional part of Actual wd (the RMD is its floor; the rest comes<br>"
                                     + "from Roth, tax-free) and the taxable part of the income streams.<br>"
-                                    + "Federal brackets, the OBBBA senior deduction (2025-2028), the selected<br>"
-                                    + "state, the Single-filer switch after a death, and IRMAA on this tab's<br>"
-                                    + "own MAGI from two years earlier.<br><br>"
+                                    // v3 2026-12-09 (Q66): line breaks only -- this paragraph no longer sets the box width.
+                                    + "Federal brackets, the OBBBA senior deduction (2025-2028), the<br>"
+                                    + "selected state, the Single-filer switch after a death, and IRMAA on<br>"
+                                    + "this tab's own MAGI from two years earlier.<br><br>"
                                     + "This tab makes no Roth conversions and keeps no cash reserve,<br>"
                                     + "so there is no conversion tax, no reserve interest and therefore<br>"   // v3 2026-12-06 (Q63)
                                     + "no NIIT, and the whole RMD is taxed. With <i>Computed tax (vs flat)</i><br>"
