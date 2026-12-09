@@ -1,6 +1,6 @@
 // ==============================================================
 // RiskBased_OptSocSec_v3.java
-// Last modified: Sunday, December 6, 2026 at 3:40 PM MST (UTC-7)
+// Last modified: Wednesday, December 9, 2026 at 11:28 AM MST (UTC-7)
 // ==============================================================
 package com.hiflite.riskbased_optsocsec;
 
@@ -115,7 +115,7 @@ public class RiskBased_OptSocSec_v3 extends JFrame {
     // "Last modified" line on each edit.
     private static final String APP_NAME = "Retirement Cash-Flow and PoS Simulator";
     private static final String APP_VERSION = "v3";
-    private static final String BUILD_STAMP = "Sunday, December 6, 2026 at 3:40 PM MST (UTC-7)";
+    private static final String BUILD_STAMP = "Wednesday, December 9, 2026 at 11:28 AM MST (UTC-7)";
     private static String windowTitle() {
         return APP_NAME + " -- " + APP_VERSION + " (" + BUILD_STAMP + ")";
     }
@@ -560,6 +560,16 @@ public class RiskBased_OptSocSec_v3 extends JFrame {
     // == Output widgets =======================================================
     private JTabbedPane       mainTabs;  // direct ref for tab switching
     private JEditorPane       assumptionsPane;   // v3 2026-12-06 (Q61): for jumps from other tabs
+    // v3 2026-12-09 (Q64, Finding 20): the Pro PoS results on screen and the inputs. lastProSig is
+    // the signature of the inputs the results on screen were run with (proSignature); the red
+    // lblProStale line shows while the inputs differ. proRunGen numbers each run and moves on a
+    // scenario load too, so a run that finishes after a newer run or a load is set aside;
+    // proRunsInFlight keeps Run greyed until every run has finished.
+    private JLabel            lblProStale;
+    private String            lastProSig;
+    private int               proRunGen, proRunsInFlight;
+    private int               proLoadGen = -1;   // proRunGen as the last scenario load left it
+    private int               proComparesInFlight;   // Q29 conversions comparisons still going
     private JLabel            lblAnswer, lblSub, lblDetail;
     private String            subLineBase, subLineMult;   // v2 2026-11-15 (Q35): the sub-line, before fitting
     // v2 2026-11-20 (Q48): the "NN% PoS target" part, bold dark red when the target is below 50%.
@@ -978,7 +988,11 @@ public class RiskBased_OptSocSec_v3 extends JFrame {
         JButton btnLoad = new JButton("Load Scenario");
         JComboBox<String> cmbRecent = new JComboBox<>();
         cmbRecent.setFont(new Font("SansSerif", Font.PLAIN, 12));
-        cmbRecent.setToolTipText("Recently saved/loaded scenario files -- select to load");
+        // v3 2026-12-09 (Q65): entries stay full paths (picking one loads that file); the
+        // list shows the name only and the full path in each entry's tooltip.
+        cmbRecent.setToolTipText("<html>Recently saved/loaded scenario files -- select to load.<br>"
+                + "The list shows file names only; hover an entry for its full path.</html>");
+        cmbRecent.setRenderer(new RecentFileRenderer());
         cmbRecent.addItem("-- recent files --");
 
         btnSave.setFont(new Font("SansSerif", Font.BOLD, 12));
@@ -2667,6 +2681,18 @@ public class RiskBased_OptSocSec_v3 extends JFrame {
         aTitle.setForeground(new Color(90, 90, 90));
         aNorth.add(aTitle, BorderLayout.WEST);
         aNorth.add(tglDollars, BorderLayout.EAST);
+        // v3 2026-12-09 (Q64): shown only while the inputs no longer match the run on screen.
+        lblProStale = new JLabel("These results are from an earlier run -- the inputs have changed since "
+                + "(a scenario load or an edit). Press Run Simulation (F5) to update them.");
+        lblProStale.setFont(new Font("SansSerif", Font.BOLD, 13));
+        lblProStale.setForeground(new Color(139, 0, 0));
+        lblProStale.setBorder(BorderFactory.createEmptyBorder(4, 0, 0, 0));
+        lblProStale.setToolTipText("<html><b>Results on screen are out of date</b><br>"
+                + "The figures above and the table below were computed from the inputs as they stood<br>"
+                + "when you last pressed Run Simulation. Since then a scenario was loaded or an input<br>"
+                + "changed. Putting the inputs back the way they were clears this line. Real/Nominal,<br>"
+                + "font size and the Re-randomize box do not count. See Assumptions 6a.</html>");
+        lblProStale.setVisible(false);   // placed under the badge, just above the tables (topSection)
 
         JPanel aMid = new JPanel(new BorderLayout(2, 2)); aMid.setOpaque(false);
         aMid.add(lblAnswer, BorderLayout.CENTER);
@@ -2855,7 +2881,13 @@ public class RiskBased_OptSocSec_v3 extends JFrame {
         topSection.setBackground(new Color(245, 245, 242));
         topSection.add(answerBox,  BorderLayout.NORTH);
         topSection.add(metricsRow, BorderLayout.CENTER);
-        topSection.add(badge,      BorderLayout.SOUTH);
+        // v3 2026-12-09 (Q64, Bob): the stale-results line goes under the badge, just above the
+        // tables, so its tooltip's "the figures above and the table below" holds.
+        JPanel topSouth = new JPanel(new BorderLayout(0, 0));
+        topSouth.setOpaque(false);
+        topSouth.add(badge,       BorderLayout.NORTH);
+        topSouth.add(lblProStale, BorderLayout.SOUTH);
+        topSection.add(topSouth,   BorderLayout.SOUTH);
         exHdrPro = topSection;   // v1 2026-10-18 (EX)
 
         // == Tabs: table / chart / summary ================================
@@ -4326,6 +4358,18 @@ public class RiskBased_OptSocSec_v3 extends JFrame {
             + "set below an IRMAA cliff keeps the conversion from triggering a surcharge.</p>";
     }
 
+    /** v3 2026-12-09 (Q64, Finding 20): Assumptions section 6a -- the results on screen belong to
+     *  the last run; the red stale line; late runs set aside. */
+    private static String assumptions6aResults() {
+        return ""
+            + "<p><b>Results on screen belong to the last run.</b> Loading a scenario or changing an input "
+            + "does not re-run the plan: the Pro PoS tab keeps the last run's results until you press Run "
+            + "Simulation, and a red line says they are out of date while the inputs no longer match that "
+            + "run. Each run uses the inputs as they were when you pressed Run (or clicked an SS Optimizer "
+            + "row). If a newer run starts, or a scenario is loaded, before a run finishes, that run's results "
+            + "are set aside so they cannot replace newer ones.</p>";
+    }
+
     /** v3 2026-12-06 (Q62): Assumptions section 3 -- the Net Investment Income Tax, charged every
      *  year. Generic numbers only. */
     private static String assumptions3Niit() {
@@ -5516,6 +5560,7 @@ public class RiskBased_OptSocSec_v3 extends JFrame {
         // v1 2026-10-14: split here -- the first literal passed javac's 65,535-byte
         // limit on a single compile-time String constant.
         String htmlB = ""
+                + assumptions6aResults()   // v3 2026-12-09 (Q64): the last paragraph of 6a
                 + "<div style='text-align:right; margin:6px 0 12px 0;'><a href='#toc' style='color:#5566aa; text-decoration:none; font-size:11px;'>&uarr; back to top</a></div>"
                 + "<h3 style='color:#2a5d34;'><a name='sec6b'></a>6b. Re-solve cadence &mdash; annual decision, monthly paycheck</h3>"
                 + "<div style='background:#eef5ec; border-left:4px solid #2a5d34; padding:8px 12px; margin:6px 0 10px 0;'>"
@@ -7867,6 +7912,7 @@ public class RiskBased_OptSocSec_v3 extends JFrame {
                             + "]. Finished combinations are saved -- press Run to resume.");
                 else
                     checkOptStale();   // v1 2026-10-20 (F4): inputs edited while it ran
+                checkProStale();   // v3 2026-12-09 (Q64): skipped while the batch ran
             }
         };
         worker.execute();
@@ -9783,6 +9829,48 @@ public class RiskBased_OptSocSec_v3 extends JFrame {
     }
 
     /**
+     * v3 2026-12-09 (Q64, Finding 20): everything that feeds a Pro PoS run, as one string --
+     * every SimInputs field by name (sorted, as batchFingerprint does; not the lazy inflDrawMean
+     * cache), the three Monte Carlo settings, Shortfall grace (final years), the state's rules
+     * and edited tax figures. Real/Nominal, font size and the Re-randomize box are not in it.
+     * Call after readInputs(), which makes edited tax figures and Custom state values live.
+     */
+    private String proSignature(SimInputs in, int solvePaths, int fanPaths, int binIters, int grace) {
+        StringBuilder sb = new StringBuilder();
+        try {
+            java.util.List<java.lang.reflect.Field> fields =
+                    new java.util.ArrayList<>(java.util.Arrays.asList(SimInputs.class.getDeclaredFields()));
+            fields.sort(java.util.Comparator.comparing(java.lang.reflect.Field::getName));
+            for (java.lang.reflect.Field f : fields) {
+                if (java.lang.reflect.Modifier.isStatic(f.getModifiers()) || f.getName().equals("inflDrawMean")) continue;
+                f.setAccessible(true);
+                sb.append(f.getName()).append('=').append(f.get(in)).append(';');
+            }
+        } catch (Exception ex) { return "nosig"; }
+        return sb.append(solvePaths).append(';').append(fanPaths).append(';').append(binIters)
+                .append(';').append(grace).append(';')
+                .append(TaxEngine.stateProfile(in.stateCode).signature())
+                .append(TaxEngine.thresholdSignature()).toString();
+    }
+
+    /** v3 2026-12-09 (Q64): show the red line while the inputs differ from the run on screen.
+     *  Skipped while an SS Optimizer batch runs (readInputs would make Custom state edits live
+     *  under it); the batch's end checks again. */
+    private void checkProStale() {
+        if (lblProStale == null || optBatchRunning) return;
+        boolean stale = lastResults != null && lastProSig != null
+                && !proSignature(readInputs(), iv(spMcSolvePaths), iv(spMcFanPaths), iv(spBinaryIters),
+                        iv(spShortfallGrace)).equals(lastProSig);
+        if (stale != lblProStale.isVisible()) lblProStale.setVisible(stale);
+    }
+
+    /** v3 2026-12-09 (Q64): an input changed -- re-check both tabs' results. */
+    private void checkInputsStale() {
+        checkOptStale();
+        checkProStale();
+    }
+
+    /**
      * v1 2026-10-20 (F4): flag the results on screen as stale when the inputs no longer
      * match the batch that produced them. Compared by fingerprint, so only a change that
      * would alter a simulation counts -- not font size, Real/Nominal, a floor (re-scored
@@ -9803,13 +9891,14 @@ public class RiskBased_OptSocSec_v3 extends JFrame {
     /** v1 2026-10-20 (F4): every input control re-checks staleness when it changes. */
     private void installOptStaleWatch(java.awt.Container root) {
         for (java.awt.Component k : root.getComponents()) {
+            // v3 2026-12-09 (Q64): the Pro PoS results too (checkInputsStale).
             if (k instanceof JSpinner s) {
-                s.addChangeListener(e -> checkOptStale());
+                s.addChangeListener(e -> checkInputsStale());
             } else if (k instanceof JComboBox<?> cb) {
-                cb.addActionListener(e -> checkOptStale());
+                cb.addActionListener(e -> checkInputsStale());
             } else {
                 if (k instanceof AbstractButton b && !(k instanceof JButton))
-                    b.addItemListener(e -> checkOptStale());
+                    b.addItemListener(e -> checkInputsStale());
                 if (k instanceof java.awt.Container cc) installOptStaleWatch(cc);
             }
         }
@@ -10362,7 +10451,7 @@ public class RiskBased_OptSocSec_v3 extends JFrame {
             editAdd65Single  = iv(spAddSingle);
             editTaxYear      = wYear[0];
             syncActiveThresholds();
-            checkOptStale();   // v1 2026-10-21 (Q1): thresholds are part of the fingerprint now
+            checkInputsStale();   // v1 2026-10-21 (Q1): thresholds are part of the fingerprint now; v3 (Q64): and the Pro signature
             return;
         }
     }
@@ -11437,6 +11526,9 @@ public class RiskBased_OptSocSec_v3 extends JFrame {
         optScenarioGen++;
         lastOptResults = null;
         lastOptFp      = null;
+        // v3 2026-12-09 (Q64): a Pro PoS run still going belongs to the previous plan -- its
+        // results will be set aside when it finishes. The results on screen stay, marked stale.
+        proLoadGen = ++proRunGen;
         java.util.List<String> warnings = new java.util.ArrayList<>();
         String ver = props.getProperty("scenario.version", "1");
         if (!SCENARIO_VERSION.equals(ver))
@@ -11756,6 +11848,7 @@ public class RiskBased_OptSocSec_v3 extends JFrame {
         refreshStreamFieldsEnabled();   // v11: apply loaded stream on/off state
         addRecentFile(file.getAbsolutePath());
         if (cmbRecent != null) loadRecentFiles(cmbRecent);
+        checkProStale();   // v3 2026-12-09 (Q64): the loaded inputs against the run on screen
         String warnMsg = warnings.isEmpty() ? "" : "  [Warnings: " + String.join(", ", warnings) + "]";
         if (progressBar != null)
             progressBar.setString("Loaded: " + file.getName() + " -- " + desc + warnMsg);
@@ -11888,6 +11981,45 @@ public class RiskBased_OptSocSec_v3 extends JFrame {
                 if (!line.isEmpty() && new java.io.File(line).exists()) cmb.addItem(line);
             }
         } catch (Exception ignored) {}
+    }
+
+    /** v3 2026-12-09 (Q65): draws a Recent Files entry (a full path) as the file name without
+     *  the .ilscen extension -- a long folder path pushed the name out of view. Two entries with
+     *  the same name show their folder in parentheses. Each entry's tooltip is its full path. */
+    private static final class RecentFileRenderer extends DefaultListCellRenderer {
+        private static final long serialVersionUID = 1L;
+        @Override
+        public Component getListCellRendererComponent(JList<?> list, Object value, int index,
+                                                      boolean isSelected, boolean cellHasFocus) {
+            String path = (value == null) ? "" : value.toString();
+            boolean file = !path.isEmpty() && !path.startsWith("--");
+            String shown = file ? recentName(path) : path;
+            if (file && list != null) {
+                int same = 0;
+                for (int i = 0; i < list.getModel().getSize(); i++) {
+                    Object o = list.getModel().getElementAt(i);
+                    if (o != null && !o.toString().startsWith("--") && recentName(o.toString()).equals(shown)) same++;
+                }
+                if (same > 1) {
+                    java.io.File parent = new java.io.File(path).getParentFile();
+                    if (parent != null) shown += "  (" + parent.getName() + ")";
+                }
+                // the popup list shows a tooltip only once it is registered with the manager
+                if (list.getClientProperty("recentTips") == null) {
+                    ToolTipManager.sharedInstance().registerComponent(list);
+                    list.putClientProperty("recentTips", Boolean.TRUE);
+                }
+            }
+            super.getListCellRendererComponent(list, shown, index, isSelected, cellHasFocus);
+            setToolTipText(file ? path : null);
+            return this;
+        }
+
+        /** The file name with a trailing .ilscen removed. */
+        static String recentName(String path) {
+            String n = new java.io.File(path).getName();
+            return n.toLowerCase(java.util.Locale.ROOT).endsWith(".ilscen") ? n.substring(0, n.length() - 7) : n;
+        }
     }
 
     private void addRecentFile(String path) {
@@ -12143,6 +12275,12 @@ public class RiskBased_OptSocSec_v3 extends JFrame {
         final int binIters    = iv(spBinaryIters);
         final int horizon     = iv(spHorizon);
         final int threads     = proRunThreads();   // v1 2026-10-25 (Q15): fixed for this run
+        // v3 2026-12-09 (Q64, Finding 20): this run's number, and its inputs read now -- when
+        // Run is pressed (or an SS Optimizer row is clicked) -- not when the worker starts.
+        final int gen = ++proRunGen;
+        proRunsInFlight++;
+        final SimInputs runInp = readInputs();
+        final String runSig = proSignature(runInp, solvePaths, fanPaths, binIters, iv(spShortfallGrace));
 
         // v12 2026-10-11: estimate from the engine's actual call pattern (see
         // estimateProWork); the completion message reports the real counters.
@@ -12182,6 +12320,7 @@ public class RiskBased_OptSocSec_v3 extends JFrame {
                     "Running ~%s  |  %s  |  %s elapsed",
                     estStr, countdownStr, elapsedStr);
             SwingUtilities.invokeLater(() -> {
+                if (gen != proRunGen) return;   // v3 2026-12-09 (Q64): a newer run or a load owns the bar
                 progressBar.setValue(timePct);
                 progressBar.setString(msg);
             });
@@ -12195,7 +12334,7 @@ public class RiskBased_OptSocSec_v3 extends JFrame {
                 countsProWork.set(Boolean.TRUE);
                 ProResults r;
                 try {
-                    r = simulatePro(readInputs(), seed, solvePaths, fanPaths, binIters,
+                    r = simulatePro(runInp, seed, solvePaths, fanPaths, binIters,   // v3 2026-12-09 (Q64)
                             /*withGk=*/true, threads);
                 } finally {
                     countsProWork.remove();   // SwingWorker threads are pooled
@@ -12208,10 +12347,23 @@ public class RiskBased_OptSocSec_v3 extends JFrame {
             }
             @Override protected void done() {
                 progressScheduler.shutdownNow();
+                proRunsInFlight--;   // v3 2026-12-09 (Q64)
+                if (gen != proRunGen) {
+                    // v3 2026-12-09 (Q64, Finding 20): a newer run started, or a scenario was
+                    // loaded, while this one ran -- set its results aside so they cannot
+                    // replace newer ones or show another plan's figures.
+                    if (proRunsInFlight == 0 && proLoadGen == proRunGen)
+                        progressBar.setString("Run set aside -- a scenario was loaded while it ran. "
+                                + "Press Run Simulation (F5) to run the loaded plan.");
+                    enableRunIfIdle();
+                    return;
+                }
                 boolean comparing = false;   // v2 2026-11-14 (Q29)
                 try {
                     lastResults = get();
+                    lastProSig  = runSig;    // v3 2026-12-09 (Q64): the inputs these results came from
                     updateUI(lastResults);
+                    checkProStale();         // v3 (Q64): inputs edited while it ran show at once
                     long elapsed = System.currentTimeMillis() - startMs;
                     String elapsedStr = elapsed < 60000
                             ? (elapsed / 1000) + "s"
@@ -12234,10 +12386,16 @@ public class RiskBased_OptSocSec_v3 extends JFrame {
                     progressBar.setString("Error: " + ex.getMessage());
                     ex.printStackTrace();
                 }
-                if (!comparing) btnRun.setEnabled(true);   // Q29: else the comparison enables it
+                if (!comparing) enableRunIfIdle();   // Q29: else the comparison enables it; v3 (Q64): once no run is left
             }
         };
         worker.execute();
+    }
+
+    /** v3 2026-12-09 (Q64): Run Simulation comes back only when no Pro PoS run and no
+     *  conversions comparison is still going. */
+    private void enableRunIfIdle() {
+        if (proRunsInFlight == 0 && proComparesInFlight == 0) btnRun.setEnabled(true);
     }
 
     private SimInputs readInputs() {
@@ -19132,7 +19290,7 @@ public class RiskBased_OptSocSec_v3 extends JFrame {
         progressBar.setString(doneMsg + (res.inp.convEnabled
                 ? "  .  comparing without Roth conversions..."
                 : "  .  comparing with Roth conversions at your " + convHow(res.inp) + "..."));
-        new SwingWorker<ProResults, Void>() {
+        SwingWorker<ProResults, Void> cmp = new SwingWorker<>() {
             @Override protected ProResults doInBackground() {
                 return simulatePro(off, seed, solvePaths, fanPaths, binIters, /*withGk=*/false, threads);
             }
@@ -19146,11 +19304,15 @@ public class RiskBased_OptSocSec_v3 extends JFrame {
                 }
                 if (gen == convEffectGen) {
                     refreshConvEffect();
-                    progressBar.setString(doneMsg);
+                    // v3 2026-12-09 (Q64): a newer run, or a load since, owns the bar.
+                    if (proRunsInFlight == 0 && proLoadGen != proRunGen) progressBar.setString(doneMsg);
                 }
-                btnRun.setEnabled(true);
+                proComparesInFlight--;   // v3 2026-12-09 (Q64)
+                enableRunIfIdle();
             }
-        }.execute();
+        };
+        proComparesInFlight++;   // v3 2026-12-09 (Q64)
+        cmp.execute();
         return true;
     }
 
