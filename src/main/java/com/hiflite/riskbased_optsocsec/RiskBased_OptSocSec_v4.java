@@ -1,6 +1,6 @@
 // ==============================================================
 // RiskBased_OptSocSec_v4.java
-// Last modified: Thursday, December 24, 2026 at 4:34 PM MST (UTC-7)
+// Last modified: Thursday, December 24, 2026 at 5:44 PM MST (UTC-7)
 // ==============================================================
 package com.hiflite.riskbased_optsocsec;
 
@@ -115,7 +115,10 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
     // "Last modified" line on each edit.
     private static final String APP_NAME = "Retirement Cash-Flow and PoS Simulator";
     private static final String APP_VERSION = "v4";
-    private static final String BUILD_STAMP = "Thursday, December 24, 2026 at 4:34 PM MST (UTC-7)";
+    private static final String BUILD_STAMP = "Thursday, December 24, 2026 at 5:44 PM MST (UTC-7)";
+    // v4 2026-12-24 (Q68): on-screen text no longer carries the old internal generation tags (v1-v12),
+    // which read like app versions; dates stay ("since 2026-10-11"). Do not add new ones to labels,
+    // tooltips or Assumptions. The tags in code comments are history and stay.
     private static String windowTitle() {
         return APP_NAME + " -- " + APP_VERSION + " (" + BUILD_STAMP + ")";
     }
@@ -494,7 +497,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
     private static final int BRIDGE_NONE        = 2;
     private static final String[] BRIDGE_MODE_LABELS = {
             "From simulation start (both)",   // index 0 -> SIM_START
-            "From first claim (v6)",          // index 1 -> FIRST_CLAIM
+            "From first claim",          // index 1 -> FIRST_CLAIM; v4 2026-12-24 (Q68)
             "No bridge",                      // index 2 -> NONE
     };
     private JComboBox<String> cmbBridgeMode;  // v9: replaces chkBridgeSS
@@ -1047,7 +1050,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
         btnSetBaseline.setFont(new Font("SansSerif", Font.PLAIN, 12));
         btnSetBaseline.setFocusPainted(false);
         btnSetBaseline.setEnabled(false);
-        btnSetBaseline.setToolTipText("<html><b>Set as annual baseline (v6)</b><br>"
+        btnSetBaseline.setToolTipText("<html><b>Set as annual baseline</b><br>"
                 + "Records THIS run's Actual wd, portfolio balance, horizon and go-go<br>"
                 + "state as the reference for future year-over-year comparisons.<br><br>"
                 + "Press it once a year, when you commit to the withdrawal figure you<br>"
@@ -1073,7 +1076,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
         });
 
         spMinChangePct = spinD(5.0, 0.0, 25.0, 1.0, "0.0");
-        spMinChangePct.setToolTipText("<html><b>Minimum material change % (v6)</b><br>"
+        spMinChangePct.setToolTipText("<html><b>Minimum material change %</b><br>"
                 + "Year-over-year withdrawal changes smaller than this are reported as<br>"
                 + "<i>no material change</i> rather than prompting action, so ordinary<br>"
                 + "market noise between annual runs does not read as a signal.<br><br>"
@@ -1385,7 +1388,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                 + "each year at inflation (savings return ~= inflation, ~0% real) and adds<br>"
                 + "new RMD overage. The simulation spends it <b>only as a last resort</b>:<br>"
                 + "in the last 5 plan years, once the portfolio is empty, a short year<br>"
-                + "draws on it to bring Surplus/gap to $0 (v1 2026-10-29) -- before<br>"
+                + "draws on it to bring Surplus/gap to $0 (since 2026-10-29) -- before<br>"
                 + "<i>Account for holding Brokerage Sales funds</i> (Taxable Brokerage Account card).<br>"   // v2 2026-11-14 (Q26)
                 // v2 2026-11-01 (Q21)
                 + "With <i>These savings can cover short years before the last 5</i> checked (below),<br>"
@@ -1583,7 +1586,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
         spWomanSSStartYear.setToolTipText(ssStartTip("Spouse"));   // v1 2026-10-16 (V1, V6, V10)
         cmbBridgeMode = new JComboBox<>(BRIDGE_MODE_LABELS);
         cmbBridgeMode.setSelectedIndex(BRIDGE_SIM_START);   // v9: new default
-        cmbBridgeMode.setToolTipText("<html><b>SS bridge mode (v9)</b> -- how the portfolio replaces<br>"
+        cmbBridgeMode.setToolTipText("<html><b>SS bridge mode</b> -- how the portfolio replaces<br>"
                 + "Social Security income that has not started yet.<br><br>"
                 + "<b>From simulation start (both):</b> from the withdrawal-start date, the<br>"
                 + "portfolio bridges BOTH spouses -- each until their own claim date --<br>"
@@ -1592,7 +1595,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                 + "negative merely because neither benefit has switched on yet. Each<br>"
                 + "spouse's bridge runs to THEIR OWN claim date, not the earlier one.<br>"
                 + "This is the new default.<br><br>"
-                + "<b>From first claim (v6):</b> the earlier behavior. Only the LATER<br>"
+                + "<b>From first claim:</b> the earlier behavior. Only the LATER<br>"
                 + "claimant is bridged, and only across the gap between the first and<br>"
                 + "second claim dates. The early claimant's pre-claim years are left<br>"
                 + "unbridged (Surplus/gap can go negative there). It never starts before<br>"
@@ -1614,13 +1617,13 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                 + "The draw is applied inside the PoS solver, so probability of<br>"
                 + "success reflects it -- a heavier early bridge lowers the solved<br>"
                 + "base withdrawal rather than the success probability.<br><br>"
-                + "<b>Growth (v12 2026-10-11).</b> The bridge grows at the SS COLA, or, when<br>"
+                + "<b>Growth (since 2026-10-11).</b> The bridge grows at the SS COLA, or, when<br>"
                 + "<i>SS COLA tracks simulated inflation</i> is on, at mean inflation less<br>"
                 + "the COLA shortfall. <b>It stops if the bridged spouse dies</b> (from the<br>"
                 + "year after the death year), since that benefit will never start.</html>");
 
         spSSHaircutPct = spinD(0.0, 0.0, 50.0, 1.0, "0.0#");
-        spSSHaircutPct.setToolTipText("<html><b>SS benefit haircut % (v6) -- a STRESS input</b><br>"
+        spSSHaircutPct.setToolTipText("<html><b>SS benefit haircut % -- a STRESS input</b><br>"
                 + "Applies an across-the-board reduction to BOTH benefits from the<br>"
                 + "start year onward. <b>0 = disabled</b> (default), which reproduces<br>"
                 + "every earlier scenario exactly.<br><br>"
@@ -1637,7 +1640,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                 + "your income is Social Security.</html>");
 
         spSSHaircutYear = spinI(0, 0, 2100, 1, "0");
-        spSSHaircutYear.setToolTipText("<html><b>Haircut start year (v6)</b><br>"
+        spSSHaircutYear.setToolTipText("<html><b>Haircut start year</b><br>"
                 + "First calendar year the reduction applies. <b>0 = never</b> (default).<br>"
                 + "Set 2032 to model the CBO-projected depletion date.<br><br>"
                 + "The cut is permanent from that year on -- it does not taper or<br>"
@@ -1707,8 +1710,8 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                 null,                               chkLockSpouseSS,    // v2 2026-11-21 (Q55)
                 "PIA as-of year (both)",            spPiaAsOfYear,
                 "SS COLA (%/yr)",                  spSSCola,
-                "SS bridge mode (v9)",             cmbBridgeMode,
-                "SS haircut % (v6, stress)",       spSSHaircutPct,
+                "SS bridge mode",             cmbBridgeMode,   // v4 2026-12-24 (Q68)
+                "SS haircut % (stress)",       spSSHaircutPct,   // v4 2026-12-24 (Q68)
                 "Haircut start year (0=never)",    spSSHaircutYear,
                 null,                              lblSSBenefitNote,
         }));
@@ -1796,7 +1799,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                 + "See Assumptions &amp; Methods section 2 for the full basis. The 1961-2024<br>"
                 + "historical average is 3.79% and is available as a stress-case setting.<br>"
                 + "Update at least annually.<br><br>"
-                + "<b>Simulated draws (v1):</b> each year's draw is floored at 0% (no deflation,<br>"
+                + "<b>Simulated draws:</b> each year's draw is floored at 0% (no deflation,<br>"
                 + "so Social Security never gets a negative COLA), and the draws are centred<br>"
                 + "so that, after the floor, they still average <b>exactly</b> this figure. See<br>"
                 + "Assumptions &amp; Methods section 2.</html>");
@@ -1805,7 +1808,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                 + "Year-to-year volatility of inflation, from the 1961-2024 historical CPI series.<br>"
                 + "Paired with the mean inflation above for the stochastic inflation draws.<br>"
                 + "Default 2.73%.<br><br>"
-                + "<b>0% floor (v1):</b> a draw below 0% is set to 0%, and the underlying mean is<br>"
+                + "<b>0% floor:</b> a draw below 0% is set to 0%, and the underlying mean is<br>"
                 + "shifted down so the average stays at the mean you entered (1.91% centre for<br>"
                 + "2.3% / 2.73%). At these settings about 1 year in 4 lands on 0%. The 2.73%<br>"
                 + "comes from years that averaged 3.79% inflation, so a lower forward SD is a<br>"
@@ -1893,7 +1896,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                 + "<td align='right'>$60,000</td><td align='right'>$150,000</td>"
                 + "<td align='center'>+50%</td></tr>"
                 + "</table><br>"
-                + "<b>Below 1.0 (v8):</b> the floor is now 0.0, so the multiplier can also model<br>"
+                + "<b>Below 1.0:</b> the floor is now 0.0, so the multiplier can also model<br>"
                 + "deliberate <i>under</i>-withdrawal. 0.5 draws half the solved amount; <b>0.0<br>"
                 + "withdraws nothing</b> for the window (a deferral / bridge-gap period). In<br>"
                 + "those years living expenses still exist, so <b>Surplus/gap goes negative</b> --<br>"
@@ -1901,14 +1904,14 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                 + "Traditional also raises later RMDs and can push RMD past the draw --<br>"
                 + "the way to exercise the RMD-overage / savings account path.</html>");
         spSlowGo = spinD(1.000, 0.0, 5.0, 0.005, "0.000#");
-        spSlowGo.setToolTipText("<html><b>Slow-go multiplier (v6)</b><br>"
+        spSlowGo.setToolTipText("<html><b>Slow-go multiplier</b><br>"
                 + "Like the go-go multiplier, this is a withdrawal multiplier, not a<br>"   // v1 2026-10-29
                 + "spending multiplier.<br><br>"
                 + "The MIDDLE tier of the spending curve. Applies for its own number<br>"
                 + "of years immediately AFTER the go-go window ends, then spending<br>"
                 + "drops to 1.0 (no-go) for the remainder.<br><br>"
-                + "<b>Default 1.000 / 0 years = disabled</b>, which reproduces every<br>"
-                + "pre-v6 scenario exactly.<br><br>"
+                + "<b>Default 1.000 / 0 years = disabled</b>: spending goes straight<br>"
+                + "from go-go to no-go.<br><br>"   // v4 2026-12-24 (Q68)
                 + "<b>Why you want this:</b> with only a go-go tier the curve is a cliff --<br>"
                 + "elevated spending, then an abrupt drop to flat. Meanwhile the<br>"
                 + "PoS re-solve keeps raising your sustainable withdrawal as the<br>"
@@ -1917,13 +1920,13 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                 + "Surplus -- which is legacy by accident, not by choice.<br>"
                 + "A slow-go tier of 1.05-1.15 converts that surplus into actual<br>"
                 + "living: travel in your seventies, home help, comfort.<br><br>"
-                + "<b>Below 1.0 (v8):</b> floor is now 0.0, so this tier can also model a<br>"
+                + "<b>Below 1.0:</b> floor is now 0.0, so this tier can also model a<br>"
                 + "reduced- or zero-withdrawal middle period (draws less than the<br>"
                 + "solved amount). Same caveats as go-go: Surplus/gap goes negative<br>"
                 + "in a shortfall year, and un-drawn Traditional feeds larger RMDs.</html>");
 
         spSlowGoDuration = spinI(0, 0, 30, 1, "#");
-        spSlowGoDuration.setToolTipText("<html><b>Slow-go years (v6)</b><br>"
+        spSlowGoDuration.setToolTipText("<html><b>Slow-go years</b><br>"
                 + "How many years the slow-go multiplier runs, starting the year<br>"
                 + "AFTER the go-go window ends. 0 disables the tier.<br><br>"
                 + "Example: go-go 1.25 for 10 years then slow-go 1.10 for 10 years<br>"
@@ -1951,7 +1954,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                 "Medical Cost Increase (%/yr)",       spMedInflation,
                 "Go-go years multiplier",             spGoGo,
                 "Go-go years duration (from wd start)", spGoGoDuration,
-                "Slow-go multiplier (v6)",             spSlowGo,
+                "Slow-go multiplier",             spSlowGo,   // v4 2026-12-24 (Q68)
                 "Slow-go years (after go-go)",         spSlowGoDuration,
                 null,                                  lblGoGoNote,
         });
@@ -1968,7 +1971,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
         // == Tax engine + Roth conversion (v3) =============================
         chkComputedTax = new JCheckBox("Use computed tax engine", true);
         chkComputedTax.setBackground(Color.WHITE);
-        chkComputedTax.setToolTipText("<html><b>Computed tax engine (v3)</b><br>"
+        chkComputedTax.setToolTipText("<html><b>Computed tax engine</b><br>"
                 + "When ON, the Tax column is COMPUTED each year from taxable income:<br>"
                 + "&nbsp;&nbsp;taxable Social Security (provisional-income formula)<br>"
                 + "&nbsp;&nbsp;+ ordinary income (max(RMD, Traditional draw) + annuity + conversion)<br>"
@@ -2181,7 +2184,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                 + "surviving person's fields, keep the survivor's (larger) Social<br>"
                 + "Security benefit, and zero the decedent's inputs in the saved<br>"
                 + "scenario. See the Assumptions &amp; Methods tab.<br><br>"
-                + "<b>v6:</b> for a mid-projection survivor transition, prefer the<br>"
+                + "For a mid-projection survivor transition, prefer the<br>"   // v4 2026-12-24 (Q68)
                 + "<b>Death event</b> control below -- it flips to Single automatically<br>"
                 + "the year AFTER the death year and carries balances forward.</html>");
 
@@ -2196,7 +2199,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                 "Neither (both survive)", "User dies", "Spouse dies",
                 "By life expectancy (first to reach it)" });
         cmbDeathWho.setSelectedIndex(DEATH_BY_LIFE_EXP);
-        cmbDeathWho.setToolTipText("<html><b>Death event (v6) -- mid-projection survivor transition</b><br>"
+        cmbDeathWho.setToolTipText("<html><b>Death event -- mid-projection survivor transition</b><br>"
                 + "Models one spouse dying in a chosen year. Beginning the year AFTER<br>"
                 + "the death year, the run automatically switches to the <b>Single</b> tax<br>"
                 + "basis (deduction, brackets, SS provisional thresholds, IRMAA tiers),<br>"
@@ -2213,7 +2216,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                 + "<b>By life expectancy</b> (the default for a new scenario): whoever reaches<br>"
                 + "their life-expectancy year first (birth year + life expectancy, People card)<br>"
                 + "dies at the end of that year, and the plan runs to the survivor's year. The<br>"
-                + "year is set for you (greyed). Equal years: no death. (v1 2026-10-17)<br>"
+                + "year is set for you (greyed). Equal years: no death. (since 2026-10-17)<br>"
                 + "<b>User dies / Spouse dies:</b> you set the year; the plan then runs to the<br>"
                 + "survivor's life-expectancy year (or the year of death, if later).<br><br>"
                 + "Greyed in <b>Single</b> filing mode: a single filer has no spouse to<br>"
@@ -2221,20 +2224,20 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
 
         spDeathYear = spinI(2045, 2025, 2100, 1, "0");
         spDeathYear.addChangeListener(e -> updateHorizonFromPlanAge());   // v1 2026-10-17 (LE4)
-        spDeathYear.setToolTipText("<html><b>Year of death (v6)</b><br>"
+        spDeathYear.setToolTipText("<html><b>Year of death</b><br>"
                 + "Calendar year the selected spouse dies. The survivor tax basis and<br>"
                 + "SS/RMD changes take effect the FOLLOWING January. Ignored when the<br>"
                 + "death-event dropdown is set to Neither.</html>");
 
         spHisRmdShare = spinD(50.0, 0.0, 100.0, 5.0, "0.0#");
-        spHisRmdShare.setToolTipText("<html><b>User's share of combined Traditional (v6)</b><br>"
+        spHisRmdShare.setToolTipText("<html><b>User's share of combined Traditional</b><br>"
                 + "The combined Traditional bucket is split by this % (User) and its<br>"
                 + "complement (Spouse) so RMDs can be computed on each person's age.<br>"
                 + "Set to your actual User/Spouse Traditional split. <b>Default 50%</b><br>"
                 + "for a near-equal couple; the value is saved with the scenario.<br>"
                 + "At the death year the survivor's share becomes 100%.</html>");
         spSurvivorSpendCut = spinD(20.0, 0.0, 40.0, 5.0, "0.0");
-        spSurvivorSpendCut.setToolTipText("<html><b>Survivor spending reduction % (v6)</b><br>"
+        spSurvivorSpendCut.setToolTipText("<html><b>Survivor spending reduction %</b><br>"
                 + "How much <b>living expenses</b> fall once one spouse has died. Applied<br>"
                 + "beginning the year AFTER the death year, alongside the Single tax<br>"
                 + "basis and the survivor Social Security benefit.<br><br>"
@@ -2265,12 +2268,12 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                 + "for the flat Base tax above. Greyed out and ignored when the computed engine<br>"
                 + "is ON.</html>");
 
-        inner.add(card("Tax Engine (v3)", new Object[]{
+        inner.add(card("Tax Engine", new Object[]{   // v4 2026-12-24 (Q68)
                 "Filing status",           cmbFilingStatus,
-                "Death event (v6)",        cmbDeathWho,
-                "Year of death (v6)",      spDeathYear,
-                "User Traditional share % (v6)", spHisRmdShare,
-                "Survivor spending reduction % (v6)", spSurvivorSpendCut,
+                "Death event",        cmbDeathWho,   // v4 2026-12-24 (Q68)
+                "Year of death",      spDeathYear,   // v4 2026-12-24 (Q68)
+                "User Traditional share %", spHisRmdShare,   // v4 2026-12-24 (Q68)
+                "Survivor spending reduction %", spSurvivorSpendCut,   // v4 2026-12-24 (Q68)
                 "Computed tax (vs flat)",  chkComputedTax,
                 "Tax figures",             btnEditTaxFigures,   // v2 2026-11-19 (Q47)
                 "State",                   cmbState,
@@ -2369,7 +2372,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
         // inflation). A saved scenario keeps the value it was saved with; one with no
         // key (pre-v6) still loads OFF via the load fallback, so none changes.
         chkSSColaTracksInfl.setSelected(true);
-        chkSSColaTracksInfl.setToolTipText("<html><b>SS COLA tracks simulated inflation (v6)</b><br>"
+        chkSSColaTracksInfl.setToolTipText("<html><b>SS COLA tracks simulated inflation</b><br>"
                 + "<b>On (default for new scenarios):</b> Social Security grows with the<br>"
                 + "SIMULATED inflation, holding constant real purchasing power -- which<br>"
                 + "is what CPI indexing actually does under current law. On stochastic<br>"
@@ -2385,7 +2388,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                 + "single distortion can turn a survivable stress run into a failing one.</html>");
 
         spSeqOffset = spinI(0, 0, 20, 1, "0");
-        spSeqOffset.setToolTipText("<html><b>Sequence starts N years in (v6)</b><br>"
+        spSeqOffset.setToolTipText("<html><b>Sequence starts N years in</b><br>"
                 + "Shifts the historical crisis N years into the projection. Years<br>"
                 + "before it use ordinary random draws (the GK loop uses the mean);<br>"
                 + "the sequence then replays in full from that point.<br><br>"
@@ -2400,13 +2403,13 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                 + "is your real sequence-of-returns exposure.<br><br>"
                 + "Applies to the Pro PoS fan paths and median table, the GK loop,<br>"
                 + "and the Stress Test tab.<br><br>"
-                + "<b>The PoS solver never sees the crisis (v12).</b> It sizes each<br>"
+                + "<b>The PoS solver never sees the crisis.</b> It sizes each<br>"
                 + "year's withdrawal from the random distribution only, so the crisis<br>"
                 + "hits a plan made without hindsight -- a true stress test. The<br>"
                 + "reported Actual PoS then shows how often the plan survives it.</html>");
 
         spColaShortfall = spinD(0.2, 0.0, 2.0, 0.1, "0.0#");
-        spColaShortfall.setToolTipText("<html><b>COLA shortfall (%/yr) -- v6</b><br>"
+        spColaShortfall.setToolTipText("<html><b>COLA shortfall (%/yr)</b><br>"
                 + "A constant annual haircut on the inflation-tracked COLA, so Social<br>"
                 + "Security drifts slowly DOWN in real terms instead of holding flat.<br>"
                 + "Only applies when <i>SS COLA tracks simulated inflation</i> is on.<br>"
@@ -2704,7 +2707,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
         lblBaseline = new JLabel(" ");
         lblBaseline.setFont(new Font("SansSerif", Font.PLAIN, 13));
         lblBaseline.setForeground(new Color(70, 90, 120));
-        lblBaseline.setToolTipText("<html><b>Re-run trigger &amp; annual baseline (v6)</b><br>"
+        lblBaseline.setToolTipText("<html><b>Re-run trigger &amp; annual baseline</b><br>"
                 + "<b>Re-run if below:</b> the portfolio balance at which your withdrawal<br>"
                 + "rate would drift past your Pro PoS upper guardrail. Check it against<br>"
                 + "your actual account any time between scheduled runs -- if you are<br>"
@@ -3310,7 +3313,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                                 + "Combined RMD (" + CURRENCY.format(Math.round(er.combRmd / d)) + ")<br>"
                                 + "exceeds this year's planned spending withdrawal.<br>"
                                 + "Overage (" + CURRENCY.format(Math.round(er.rmdOverage / d)) + ") is a <b>yearly amount</b>, not a running total.<br><br>"
-                                + "<b>v8:</b> this overage is RETAINED as already-taxed cash -- it is pulled<br>"
+                                + "This overage is RETAINED as already-taxed cash -- it is pulled<br>"   // v4 2026-12-24 (Q68)
                                 + "from Traditional (its income tax is already in the Tax column) and<br>"
                                 + "added to <b>Cash reserve (total)</b>, where it accumulates. The simulation<br>"
                                 + "draws it for spending only in the last 5 plan years, once the<br>"
@@ -3723,7 +3726,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                             + "year -- go-go, slow-go, or 1.000 in the no-go years.<br>"
                             + "Hover any cell to see which tier applies and the arithmetic.<br>"
                             + "This is the amount spent and deducted from the portfolio each year,<br>"
-                            + "at the START of the year (the January transfer, v1).<br>"
+                            + "at the START of the year (the January transfer).<br>"
                             + "Actual wd = Pro PoS wd x the spending multiplier for that year,<br>"
                             + "PLUS any SS bridge draw (see the SS bridge column). The bridge<br>"
                             + "is added AFTER the multiplier, so in bridge years Actual wd is<br>"
@@ -3731,7 +3734,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                             + "After go-go years: Actual wd = Pro PoS wd (multiplier = 1.0).<br>"
                             + "In the last 5 plan years it also includes any <b>final-years top-up</b>:<br>"
                             + "the extra draw that brings a negative Surplus/gap to $0.<br>"   // v1 2026-10-29 (TU1)
-                            + "RMD overage above this goes into the savings account (v8), not spent.</html>";
+                            + "RMD overage above this goes into the savings account, not spent.</html>";
                     case 3  -> "<html><b>Pro PoS withdrawal -- max sustainable portfolio draw</b><br>"
                             + "The largest base withdrawal at which &ge; your PoS target of inner<br>"
                             + "Monte Carlo trials survive, re-solved each year on the median balance.<br>"
@@ -3801,7 +3804,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                             + "<b>vs baseline</b> comparison instead (hover the question rows under the<br>"
                             + "headline figure).</html>";   // Q34
                     case 5  -> "<html><b>Wd % -- effective withdrawal rate</b><br>"
-                            + "<b>Colour = guardrail signal (v6).</b> <font color='#155E2D'><b>Deep green</b></font>"
+                            + "<b>Colour = guardrail signal.</b> <font color='#155E2D'><b>Deep green</b></font>"
                             + " means this year's base<br>"
                             + "rate sits at least your upper guardrail ABOVE the year-1 rate --<br>"
                             + "capacity to spend more. <font color='#A32D2D'><b>Red</b></font>"
@@ -3838,12 +3841,12 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                             + "more than 10 years younger (Assumptions section 9).</html>";
                     case 20 -> "<html><b>Combined RMD</b><br>"
                             + "Sum of User + Spouse RMDs.<br>"
-                            + "Orange = RMD exceeds planned withdrawal; overage goes into the savings account (v8).</html>";
+                            + "Orange = RMD exceeds planned withdrawal; overage goes into the savings account.</html>";
                     case 21 -> "<html><b>-&gt; Savings (year) -- RMD overage, per year</b><br>"
                             + "= max(0, Combined RMD - Actual wd). A <b>yearly flow</b>, not a total.<br>"
                             + "When RMD exceeds the planned spending withdrawal, the excess must<br>"
                             + "still be taken but is not spent on living expenses.<br><br>"
-                            + "<b>v8:</b> this overage is RETAINED as already-taxed cash -- pulled from<br>"
+                            + "This overage is RETAINED as already-taxed cash -- pulled from<br>"   // v4 2026-12-24 (Q68)
                             + "Traditional (income tax already counted) and accumulated in the<br>"
                             + "<b>savings account</b> (part of Cash reserve (total)). The simulation never<br>"
                             + "draws it for conversions, and draws it for spending in the last 5 plan<br>"
@@ -3928,13 +3931,13 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                             + "not here. With the Fill ceiling set below an IRMAA cliff this does not<br>"
                             + "happen. The Roth conversion tax effect box counts the surcharge<br>"
                             + "(Assumptions 7d).</html>";
-                    case 27 -> "<html><b>Trad Bal (v6) -- combined Traditional balance, 50th pct</b><br>"
+                    case 27 -> "<html><b>Trad Bal -- combined Traditional balance, 50th pct</b><br>"
                             // v2 2026-11-17 (Q36a)
                             + "<b>Start of year (January 1)</b> (before this year's Roth conversion,<br>"
                             + "withdrawal and market return are applied). This year's Roth Conv<br>"
                             + "first shows in the NEXT row.<br>"
                             + "The median across fan paths of the combined Traditional bucket<br>"
-                            + "(User + Spouse, IRA + 401k) at this year. Unlike v5, this balance<br>"
+                            + "(User + Spouse, IRA + 401k) at this year. This balance<br>"   // v4 2026-12-24 (Q68)
                             + "is drawn down by spending (Traditional-FIRST) and by Roth<br>"
                             + "conversions, so it falls over time -- which is what makes future<br>"
                             + "RMDs and the widow-year tax shrink as conversions accumulate.<br>"
@@ -3945,14 +3948,14 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                             + "decision use the current-year <b>Roth Conv</b> column, sized against<br>"
                             + "the IRMAA cliff (2-yr MAGI lookback, both-spouse surcharge).<br>"
                             + "See Assumptions &amp; Methods section 6a.</html>";
-                    case 31 -> "<html><b>SS bridge (v9) -- extra draw replacing SS not yet received</b><br>"
+                    case 31 -> "<html><b>SS bridge -- extra draw replacing SS not yet received</b><br>"
                             + "Nonzero when the <i>SS bridge mode</i> is not \"No bridge\".<br><br>"
                             + "<b>From simulation start (both):</b> from the withdrawal-start year,<br>"
                             + "BOTH spouses are bridged -- each until their own claim date -- at<br>"
                             + "the benefit each would have received claiming at withdrawal-start.<br>"
                             + "This fills the early pre-claim years so Surplus/gap does not go<br>"
                             + "negative just because SS has not switched on yet.<br><br>"
-                            + "<b>From first claim (v6):</b> only the later claimant is bridged,<br>"
+                            + "<b>From first claim:</b> only the later claimant is bridged,<br>"
                             + "from the first claim date -- or the withdrawal start, if later --<br>"
                             + "to the second claim date.<br><br>"
                             + "The amount is grossed up to cover the extra tax an IRA<br>"
@@ -3966,7 +3969,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                             + "much of that draw is bridge. The draw is applied in the PoS solver<br>"
                             + "as well: a heavier early bridge lowers the solved base withdrawal<br>"
                             + "rather than the success probability.</html>";
-                    case 30 -> "<html><b>Spend mult (v6) -- which spending tier this year is in</b><br>"
+                    case 30 -> "<html><b>Spend mult -- which spending tier this year is in</b><br>"
                             + "The multiplier applied to the base withdrawal:<br>"
                             + "&nbsp;&nbsp;<b>go-go</b> -- first tier, elevated for active travel years<br>"
                             + "&nbsp;&nbsp;<b>slow-go</b> -- middle tier, moderately elevated<br>"
@@ -3991,8 +3994,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                             + "return roughly equals inflation (~0% real), so the reserve holds<br>"
                             + "its purchasing power rather than eroding. It rises every year unless<br>"
                             + "the final-years top-up draws on it, and is computed as a true running<br>"
-                            + "balance -- no wobble, no lag. (v8 replaced the old median-composite<br>"
-                            + "version, which wobbled/lagged.)<br><br>"
+                            + "balance -- no wobble, no lag.<br><br>"   // v4 2026-12-24 (Q68)
                             // v1 2026-10-29 (TU1)
                             + "<b>Spent by the sim only as a last resort:</b> in the last 5 plan years,<br>"
                             + "once the Portfolio balance is $0, a short year draws on it to bring<br>"
@@ -4011,7 +4013,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                             + "checked, the reserve's draws happen on other fan paths: they show in<br>"
                             + "the top box's survival rates and the Actual PoS paragraph, not here.<br><br>"
                             + "<b>Reads '--'</b> when it is zero: no prior carry-in and no overage yet.</html>";
-                    case 28 -> "<html><b>Roth Bal (v6) -- combined Roth balance, 50th pct</b><br>"
+                    case 28 -> "<html><b>Roth Bal -- combined Roth balance, 50th pct</b><br>"
                             // v2 2026-11-17 (Q36a)
                             + "<b>Start of year (January 1)</b> (before this year's Roth conversion,<br>"
                             + "withdrawal and market return are applied). This year's Roth Conv<br>"
@@ -4744,8 +4746,8 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                 + "<li><a href='#sec1' style='color:#264653; text-decoration:none;'>1. Core method &mdash; PoS as input, dollars as output</a></li>"
                 + "<li><a href='#sec1a' style='color:#264653; text-decoration:none;'>1a. Engine parameters &mdash; solve paths, binary-search iterations, fan paths</a></li>"
                 + "<li><a href='#sec2' style='color:#264653; text-decoration:none;'>2. Market assumptions &mdash; forward capital-market basis (2026 CMAs)</a></li>"
-                + "<li><a href='#sec3' style='color:#264653; text-decoration:none;'>3. Tax engine (v3) &mdash; federal + state + IRMAA + NIIT</a></li>"   // v3 2026-12-06 (Q63)
-                + "<li><a href='#sec3a' style='color:#264653; text-decoration:none;'>3a. Single mode &mdash; spouse fields disabled (v4)</a></li>"
+                + "<li><a href='#sec3' style='color:#264653; text-decoration:none;'>3. Tax engine &mdash; federal + state + IRMAA + NIIT</a></li>"   // v3 2026-12-06 (Q63); v4 2026-12-24 (Q68)
+                + "<li><a href='#sec3a' style='color:#264653; text-decoration:none;'>3a. Single mode &mdash; spouse fields disabled</a></li>"   // v4 2026-12-24 (Q68)
                 + "<li><a href='#sec3b' style='color:#264653; text-decoration:none;'>3b. State income tax &mdash; six states plus Custom</a></li>"
                 + "<li><a href='#sec4' style='color:#264653; text-decoration:none;'>4. Standard deduction &mdash; what IS and is NOT modeled</a></li>"
                 + "<li><a href='#sec5' style='color:#264653; text-decoration:none;'>5. Social Security taxability &mdash; provisional-income formula</a></li>"
@@ -4759,7 +4761,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                 + "<li><a href='#sec7c' style='color:#264653; text-decoration:none;'>7c. A sale of taxable shares this year</a></li>"   // v2 2026-11-02 (Q22)
                 + "<li><a href='#sec7d' style='color:#264653; text-decoration:none;'>7d. Roth conversion tax effect &mdash; what it measures</a></li>"   // v2 2026-11-14 (Q31)
                 + "<li><a href='#sec8' style='color:#264653; text-decoration:none;'>8. Why PoS is the primary method &mdash; the withdrawal-rate flaw</a></li>"
-                + "<li><a href='#sec9' style='color:#264653; text-decoration:none;'>9. RMDs, additional v9 stress inputs, and deliberately omitted features</a></li>"
+                + "<li><a href='#sec9' style='color:#264653; text-decoration:none;'>9. RMDs, additional stress inputs, and deliberately omitted features</a></li>"   // v4 2026-12-24 (Q68)
                 + "<li><a href='#sec10' style='color:#264653; text-decoration:none;'>10. Caveats</a></li>"
                 + "<li><a href='#sec11' style='color:#264653; text-decoration:none;'>11. SS Optimizer &mdash; objective, feasibility, and ranking</a></li>"
                 + "<li><a href='#sec12' style='color:#264653; text-decoration:none;'>12. Guaranteed income streams &mdash; annuity, pension, military retired pay</a></li>"
@@ -4862,7 +4864,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                 + "(median) balance, so withdrawals adapt to portfolio drift rather than following a fixed schedule. "
                 + "The intended workflow is frequent re-running (the sustainable dollar figure moves with the "
                 + "current balance and other live inputs).</p>"
-                + "<p><b>Order within each year (v1 2026-10-12).</b> The PoS solver, the fan paths, the table and "
+                + "<p><b>Order within each year (since 2026-10-12).</b> The PoS solver, the fan paths, the table and "
                 + "GK all run one sequence that matches the January-transfer practice in section 6b: (1) the RMD "
                 + "is set from the prior December 31 Traditional balance; (2) in January the whole year's "
                 + "withdrawal (Actual wd, SS bridge included) leaves the portfolio &mdash; Traditional first, so it "
@@ -5020,7 +5022,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                 + "defaults. The SS Optimizer (section 11) scores every combination with one run at these same full "
                 + "settings; there is no reduced-fidelity scan.</p>"
                 + assumptions1ConvTaxSolve()   // v2 2026-11-25 (Q56): a call, keeping html under the constant limit
-                + "<p><b>What the readout counts (v12 2026-10-11).</b> The status bar reports the Monte Carlo trial "
+                + "<p><b>What the readout counts (since 2026-10-11).</b> The status bar reports the Monte Carlo trial "
                 + "paths the run actually executed, and an upper bound on the years those paths simulated (a trial path "
                 + "stops early when it depletes). Before this date it printed a pre-run formula that charged every fan "
                 + "path the full solver, overstating the work about 18&times; &mdash; for example ~509M where about "
@@ -5102,7 +5104,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                 + "floored at 0%</b> &mdash; no deflation, which keeps Social Security legally correct (there is no "
                 + "negative COLA). A floor alone raises the average: at 2.3% and 2.73% about 20% of draws fall below "
                 + "zero, and flooring them lifted the simulated mean to 2.61% and the median 30-year price level "
-                + "about 8% above the entered rate. Since v1 (2026-10-12) the draws are centred on a lower mean "
+                + "about 8% above the entered rate. Since 2026-10-12 the draws are centred on a lower mean "
                 + "(1.91% for these inputs) chosen so the floored draws average <b>exactly</b> the entered mean, "
                 + "which also matches the 2.3% the one deterministic helper, the SS bridge schedule, uses. (Fan-path "
                 + "Roth conversions follow each path's own inflation since 2026-10-17; see section 7.)</li>"
@@ -5136,7 +5138,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                 + "glide path and mortality weighting are deliberately NOT modeled (see section 9).</p>"
 
                 + "<div style='text-align:right; margin:6px 0 12px 0;'><a href='#toc' style='color:#5566aa; text-decoration:none; font-size:11px;'>&uarr; back to top</a></div>"
-                + "<h3 style='color:#2a5d34;'><a name='sec3'></a>3. Tax engine (v3) &mdash; federal + state + IRMAA + NIIT</h3>"   // v3 2026-12-06 (Q63)
+                + "<h3 style='color:#2a5d34;'><a name='sec3'></a>3. Tax engine &mdash; federal + state + IRMAA + NIIT</h3>"   // v3 2026-12-06 (Q63); v4 2026-12-24 (Q68)
                 + "<p>When 'Use computed tax engine' is ON, the Tax column is computed each year rather than "
                 + "escalated from a flat figure. Every 2026 statutory dollar figure grows forward the way "
                 + "<b>its own law</b> indexes it, using the cumulative inflation factor the path carries "
@@ -5157,7 +5159,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                 + "<p>Where the law is known the model follows it; where it is not, it takes the conservative "
                 + "choice and says so.</p>"
 
-                + "<p><b>Filing status (v4).</b> A 'Filing status' selector switches the entire tax basis "
+                + "<p><b>Filing status.</b> A 'Filing status' selector switches the entire tax basis "
                 + "between <b>Married filing jointly</b> (default) and <b>Single</b>. Changing it swaps the "
                 + "standard deduction, the ordinary brackets, the age-65 add-on, the Social Security "
                 + "provisional-income thresholds, and the IRMAA thresholds to the "
@@ -5193,7 +5195,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                 + assumptions3Niit()   // v3 2026-12-06 (Q62)
 
                 + "<div style='text-align:right; margin:6px 0 12px 0;'><a href='#toc' style='color:#5566aa; text-decoration:none; font-size:11px;'>&uarr; back to top</a></div>"
-                + "<h3 style='color:#2a5d34;'><a name='sec3a'></a>3a. Single mode &mdash; spouse fields disabled (v4)</h3>"
+                + "<h3 style='color:#2a5d34;'><a name='sec3a'></a>3a. Single mode &mdash; spouse fields disabled</h3>"   // v4 2026-12-24 (Q68)
                 + "<p>Selecting <b>Single</b> filing status does more than switch the tax basis: every "
                 + "<b>Spouse</b> input on the People, Accounts, and Social Security cards is <b>disabled, "
                 + "grayed, and locked against editing</b>, and is <b>excluded from every calculation</b> "
@@ -5422,7 +5424,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                 + "(line 2) and half of the first band (line 14) &mdash; line 15. Before this date the half-benefit "
                 + "limit was missing, which over-taxed a small benefit (under $12,000 joint, $9,000 single) "
                 + "whose provisional income sat near the thresholds.</p>"
-                + "<p><b>The tax torpedo and Roth conversions (v12 2026-10-11).</b> A conversion is ordinary "
+                + "<p><b>The tax torpedo and Roth conversions (since 2026-10-11).</b> A conversion is ordinary "
                 + "income, so it raises provisional income too. While Social Security is still below its 85% "
                 + "taxable cap, each converted dollar makes up to $0.85 <i>more</i> of the benefit taxable. The "
                 + "engine counts that extra taxable SS in the conversion's tax (Conv Tax), in MAGI (so the IRMAA "
@@ -5470,7 +5472,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                 + "<i>Edit thresholds&hellip;</i> on the <i>Roth Conversion &amp; IRMAA Surcharge</i> card "
                 + "(2026 or 2027) decides which schedule a plan uses. Its values apply unchanged in the "
                 + "plan's first year and are projected forward from there.</p>"
-                + "<p><b>After a death (v1 2026-10-14).</b> Only the survivor pays. The survivor's first two "
+                + "<p><b>After a death (since 2026-10-14).</b> Only the survivor pays. The survivor's first two "
                 + "years are judged on the couple's last two joint returns &mdash; the death-year return may "
                 + "still be filed jointly (IRS Pub. 501) &mdash; so the <b>joint</b> thresholds apply; the Single "
                 + "thresholds start in the third survivor year. Before this date the tool switched to the Single "
@@ -5553,7 +5555,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                 + "breach costs the surcharge <b>twice</b> &mdash; once per person (section 6) &mdash; so the cost "
                 + "shown for crossing a cliff is the full household cost, not a single person's. That is why the "
                 + "cliff is worth protecting so carefully in the conversion sizing.</p>"
-                + "<p><b>Transition years (v1 2026-10-14).</b> In a year when only one of you is 65 or older, only "
+                + "<p><b>Transition years (since 2026-10-14).</b> In a year when only one of you is 65 or older, only "
                 + "that person is charged; a spouse not yet on Medicare pays nothing, though their income still "
                 + "counts on the joint return. Before this date the tool charged both of you whenever the joint "
                 + "thresholds were crossed, overstating such a year's IRMAA. The fill ceiling is unchanged: it "
@@ -5596,7 +5598,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                 + "touch the income you have already set; it just changes what next year's re-solve will hand you. This also "
                 + "keeps the IRA distribution to one clean annual event, which is far easier for tax withholding, RMD "
                 + "reconciliation and Roth-conversion planning than twelve scattered withdrawals.</p>"
-                + "<p><b>The engine models exactly this (v1 2026-10-12):</b> each simulated year takes Actual wd out "
+                + "<p><b>The engine models exactly this (since 2026-10-12):</b> each simulated year takes Actual wd out "
                 + "at the start of the year, lets only the rest earn the year's return, and sizes the Roth "
                 + "conversion in late December. See section 1.</p>"
                 + "<p><b>The one reason to re-solve off-cycle.</b> Re-run and reset mid-year only for a genuine "
@@ -5706,7 +5708,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                 + "into the living-expenses tax. Each conversion:</p>"
                 + "<ul>"
                 + "<li>Gross amount comes proportionally from the Traditional IRA accounts.</li>"
-                + "<li><b>Timing (v1 2026-10-12):</b> late December, after the year's RMD and January "
+                + "<li><b>Timing (since 2026-10-12):</b> late December, after the year's RMD and January "
                 + "withdrawal. An RMD can never be converted &mdash; in an RMD year the first dollars out of an "
                 + "IRA count toward the RMD (Treas. Reg. 1.408A-4, Q&amp;A-6) &mdash; so the RMD is always "
                 + "satisfied first, and a conversion lowers only <i>future</i> RMDs, by shrinking the next "
@@ -5752,7 +5754,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                 + "<b>The buffer is inflation-indexed</b>: enter it in the plan's first-year dollars and it grows with "
                 + "inflation, as the threshold does under Full CPI (current law), so under that default the "
                 + "cushion and the MAGI target hold steady in today's dollars for the whole horizon. (Held in "
-                + "nominal dollars, as before v12, a $13,000 "
+                + "nominal dollars, as before 2026-10-03, a $13,000 "   // v4 2026-12-24 (Q68)
                 + "buffer eroded to about $8,400 of real cushion by 2044 and the target crept upward.) In "
                 + "practice the IRMAA cliff usually binds first; the table reports which ceiling bound the "
                 + "conversion each year. "
@@ -5895,7 +5897,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                 + "tab (with the multipliers off, no rows are shaded). The SS bridge is the Pro PoS engine's "
                 + "schedule either way. Before that date the GK engine applied go-go only and ran slow-go years at "
                 + "1.0&times;. The guardrail rules still judge the GK withdrawal itself; the multiplier scales "
-                + "only Actual wd, which is what leaves the portfolio. Since v1 (2026-10-12) GK also withdraws at "
+                + "only Actual wd, which is what leaves the portfolio. Since 2026-10-12 GK also withdraws at "
                 + "the start of the year, as the Pro PoS engine does, and its RMD buckets take each RMD at the "
                 + "start of the year and use the Joint Life table when it applies. The GK tab is provided as a comparison "
                 + "overlay and as the engine behind the Stress Test tab &mdash; it is NOT the recommended "
@@ -5960,14 +5962,14 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                 + "Stress Test's spending-adjustment story; the Pro PoS tab is the tool to plan by.</p>"
 
                 + "<div style='text-align:right; margin:6px 0 12px 0;'><a href='#toc' style='color:#5566aa; text-decoration:none; font-size:11px;'>&uarr; back to top</a></div>"
-                + "<h3 style='color:#2a5d34;'><a name='sec9'></a>9. RMDs, additional v9 stress inputs, and deliberately omitted features</h3>"
+                + "<h3 style='color:#2a5d34;'><a name='sec9'></a>9. RMDs, additional stress inputs, and deliberately omitted features</h3>"   // v4 2026-12-24 (Q68)
                 + "<p><b>RMDs:</b> SECURE 2.0. They begin at <b>75</b> for anyone born 1960 or later and at <b>73</b> "
                 + "for anyone born 1951-1959 (the 2024 final regulations; 1959 falls in a drafting gap in the Act "
                 + "and the proposed regulations treat it as 73). Each person's own birth year sets their age, and "
-                + "a survivor who has rolled the IRA over uses their own (v1 2026-10-14; before that every owner "
+                + "a survivor who has rolled the IRA over uses their own (since 2026-10-14; before that every owner "
                 + "started at 75, which was right only for 1960 and later). Each year's RMD is the "
                 + "<b>prior December 31</b> Traditional balance divided by the IRS distribution period (each fan "
-                + "path its own balance; the table its median balance). Since v1 (2026-10-12):</p>"
+                + "path its own balance; the table its median balance). Since 2026-10-12:</p>"
                 + "<ul>"
                 + "<li><b>Uniform Lifetime Table to 120+.</b> Ages 101 and older used to fall back to the age-100 "
                 + "divisor (6.4), understating late-life RMDs; the table now runs to &quot;120 and over&quot; (2.0). "
@@ -5988,7 +5990,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                 + "</ul>"
 
                 + "<p><b>Death event (mid-projection).</b> The <i>Death event</i> and <i>Year of death</i> inputs "
-                + "(Tax Engine (v3) card) make one spouse die in a chosen calendar year. Beginning the year "
+                + "(Tax Engine card) make one spouse die in a chosen calendar year. Beginning the year "
                 + "<b>after</b> the death year: the survivor holds the combined portfolio (Traditional and Roth "
                 + "balances consolidated); the decedent's Social Security stream ends; RMDs follow the "
                 + "survivor's age; living expenses fall by the "
@@ -5996,10 +5998,10 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                 + "the tax basis <b>switches to Single</b> automatically, including the Single brackets, standard "
                 + "deduction and the survivor's own age-65 add-on. IRMAA follows its two-year lookback: the "
                 + "survivor alone pays, on the joint thresholds for the first two survivor years and the Single "
-                + "thresholds after that (section 6; v1 2026-10-14). This is a Pro-engine "
+                + "thresholds after that (section 6; since 2026-10-14). This is a Pro-engine "
                 + "mechanism that runs the surviving-spouse years inline &mdash; no separate Single-mode scenario "
                 + "(section 3a) is needed to model them.</p>"
-                + "<p><b>Survivor Social Security (v12 2026-10-11).</b> The survivor keeps their <b>own</b> "
+                + "<p><b>Survivor Social Security (since 2026-10-11).</b> The survivor keeps their <b>own</b> "
                 + "benefit &mdash; $0 until their own planned claim date &mdash; until they reach <b>survivor "
                 + "full retirement age</b>, rather than taking a permanently reduced survivor benefit early. "
                 + "From then on they receive the larger of their own benefit and the <b>full survivor "
@@ -6018,7 +6020,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                 + "decedent until their planned claim date and then the full delayed amount they never earned. "
                 + "SS start dates before age 62 are refused when you press Run Simulation.</p>"
 
-                + "<p><b>SS growth before and after claiming (v12 2026-10-10).</b> SSA raises a worker's PIA "
+                + "<p><b>SS growth before and after claiming (since 2026-10-10).</b> SSA raises a worker's PIA "
                 + "by every COLA from age 62 on, whether or not benefits have been claimed. The engine "
                 + "therefore grows each benefit every year from the simulation start year &mdash; before "
                 + "and after each claim date &mdash; rather than holding it flat until the claim year. The "
@@ -6044,7 +6046,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                 + "horizon. Like the COLA it trims, it compounds every year from the simulation start "
                 + "year, before and after each claim date.</p>"
 
-                + "<p><b>SS benefit haircut (v6 stress input).</b> A haircut percentage and start year lets "
+                + "<p><b>SS benefit haircut (stress input).</b> A haircut percentage and start year lets "   // v4 2026-12-24 (Q68)
                 + "you stress-test the automatic benefit cut that current law imposes when the OASI trust fund "
                 + "is depleted &mdash; no legislation is required for it. CBO's 2026 projection puts depletion "
                 + "in <b>2032</b>, with payroll tax then covering about <b>72%</b> of scheduled benefits &mdash; "
@@ -6053,13 +6055,13 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                 + "disable. The haircut applies to both spouses' benefits from the chosen year onward and is "
                 + "layered on top of the COLA shortfall.</p>"
 
-                + "<p><b>SS bridge modes (v9).</b> The pre-claim &quot;bridge&quot; income schedule the "
+                + "<p><b>SS bridge modes.</b> The pre-claim &quot;bridge&quot; income schedule the "
                 + "engine uses in years before a spouse claims their benefit has three modes:</p>"
                 + "<ul>"
                 + "<li><b>From simulation start (default)</b> &mdash; each spouse is bridged independently "
                 + "from the withdrawal-start year up to that spouse's own claim date. Correct treatment of "
                 + "asymmetric claim strategies (e.g., User claims early, Spouse delays to 70).</li>"
-                + "<li><b>From first claim</b> &mdash; legacy v6 behavior. The bridge starts at whichever "
+                + "<li><b>From first claim</b> &mdash; the earlier behavior. The bridge starts at whichever "   // v4 2026-12-24 (Q68)
                 + "spouse claims first, but never before the withdrawal-start month (since 2026-10-18; "
                 + "before then the fan paths drew it in years before withdrawals began while the table "
                 + "showed none). Otherwise retained byte-identical for regression checks.</li>"
@@ -6152,7 +6154,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                 + "<li><b>PoS</b> holds at or above your <i>Target probability of success</i>.</li>"
                 + "</ul>"
                 + "<p>Among <b>feasible</b> combinations, the order is set by the <b>Rank passing rows by</b> "
-                + "dropdown (v12 2026-10-11). The default, <b>No-go spendable, total</b>, ranks highest the "
+                + "dropdown (since 2026-10-11). The default, <b>No-go spendable, total</b>, ranks highest the "
                 + "combination that leaves the most money available in the no-go years. <i>How rows are "
                 + "ranked</i> and <i>The five measures</i>, below, give the full order and the definitions. The "
                 + "survivor's Social Security and survivor spendable figures are shown in their own columns but "
@@ -6184,8 +6186,8 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
 
                 // v1 2026-10-13: Real / Nominal and Randomization rewritten -- both
                 // described behavior the optimizer dropped in v11 / v12.
-                + "<p><b>Real / Nominal.</b> The optimizer always scores and displays in <b>today's dollars</b> "
-                + "(since v11): every floor is compared to surpluses deflated by inflation, and every money "
+                + "<p><b>Real / Nominal.</b> The optimizer always scores and displays in <b>today's dollars</b>: "   // v4 2026-12-24 (Q68)
+                + "every floor is compared to surpluses deflated by inflation, and every money "
                 + "column is in today's $. The top-right dollar toggle does not apply to it &mdash; switching "
                 + "the toggle changes nothing in the optimizer table, and a batch never needs re-running for "
                 + "it. The toggle still governs the Pro PoS table.</p>"
@@ -6216,7 +6218,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                 + "left to live on after the two costs that are not discretionary. Worst year, matching every "
                 + "other floor in the optimizer.</li>"
                 + "<li>The survivor phase is whatever the <b>Death event</b> and <b>Year of death</b> inputs on "
-                + "the <i>Tax Engine (v3)</i> card define &mdash; every year after the death year. With no death "
+                + "the <i>Tax Engine</i> card define &mdash; every year after the death year. With no death "
                 + "event set there are no survivor years, and the same figure over the <b>couple</b> years "
                 + "stands in, so the column never changes units.</li>"
                 + "<li><b>Survivor SS</b> is still shown, in its own column. It is exactly what delay buys, and "
@@ -6275,8 +6277,8 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                 + "first place.</p>"
                 + "<p><b>What it costs.</b> About 10&frac12; hours single-threaded for a Monthly grid "
                 + "(4,500 combinations in October 2026 &mdash; the count shrinks as the first claim month "
-                + "moves later); a quarterly grid is far quicker. <b>Combinations are scored in parallel</b> "
-                + "(v12), one per worker thread &mdash; about 41 minutes for that Monthly grid on a 24-core "
+                + "moves later); a quarterly grid is far quicker. <b>Combinations are scored in parallel</b>, "   // v4 2026-12-24 (Q68)
+                + "one per worker thread &mdash; about 41 minutes for that Monthly grid on a 24-core "
                 + "machine (see the timing table below). <i>Leave free for other work</i> sets how many CPUs the "
                 + "batch keeps its hands off; it applies live, mid-batch, and changes only speed, never "
                 + "a result. Parallel and single-threaded batches produce identical rows: every path "
@@ -6455,7 +6457,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                 + "dips that grace forgave. Years are grouped, so a year missing two floors appears once with both "
                 + "named, and the hover list is capped at eight years -- the full list is in the Why dialog below.</p>"
 
-                + "<p><b>Why column (v11).</b> The <i>Why</i> column names the <b>binding constraint</b> for each "
+                + "<p><b>Why column.</b> The <i>Why</i> column names the <b>binding constraint</b> for each "
                 + "row and the margin against it, for example <tt>go-go -$14,539</tt> or <tt>green -$4,109</tt>. "
                 + "The binding constraint is the test with the <i>largest</i> miss -- the one that produced this "
                 + "row's shortfall, and therefore the number that positions it. Feasible rows read <tt>PASS</tt>. "
@@ -6463,7 +6465,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                 + "as one unit. The floors a row was scored against are captured when you press Run, so editing a "
                 + "floor spinner afterwards never re-explains a row against a floor it was not tested on.</p>"
 
-                + "<p><b>Why dialog (v11).</b> <b>Left-click the Why cell, or right-click any column</b> on a row, "
+                + "<p><b>Why dialog.</b> <b>Left-click the Why cell, or right-click any column</b> on a row, "
                 + "to open the full explanation: the verdict, an <i>all four tests</i> table showing value, floor, "
                 + "margin and result for the Green Surplus/Gap, both travel floors and PoS with the binding one "
                 + "highlighted, a <i>why it ranks here</i> section, every failing year, and any terminal-grace "
@@ -6475,11 +6477,10 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                 + "position is always traceable to numbers you can see. There is no score formula and no penalty "
                 + "weight: a row either funds the floors or it does not.</p>"
 
-                + "<p><b>Clicks on the results table (v11).</b> Left-click <i>Rank</i>, <i>User SS Start</i> or "
+                + "<p><b>Clicks on the results table.</b> Left-click <i>Rank</i>, <i>User SS Start</i> or "
                 + "<i>Spouse SS Start</i> to apply those dates and re-run. Left-click the <i>Why</i> cell, or "
                 + "right-click any column, to open the explanation. Left-clicking any other column selects the row "
-                + "and does nothing else. Before v11 a click anywhere launched a simulation, so a row could not be "
-                + "inspected without running it.</p>"
+                + "and does nothing else.</p>"   // v4 2026-12-24 (Q68)
 
                 + "<p><b>Filing status and annuity.</b> In Single mode the optimizer scans only the primary/User "
                 + "person's claim months; spouse Social Security is excluded. In MFJ it scans the full two-person "
@@ -6489,15 +6490,15 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                 + "<div style='text-align:right; margin:6px 0 12px 0;'><a href='#toc' style='color:#5566aa; text-decoration:none; font-size:11px;'>&uarr; back to top</a></div>"
 
                 + "<h3 style='color:#2a5d34;'><a name='sec12'></a>12. Guaranteed income streams &mdash; annuity, pension, military retired pay</h3>"
-                + "<p><b>Three independent streams (v11).</b> A household can hold an annuity, a private or "
+                + "<p><b>Three independent streams.</b> A household can hold an annuity, a private or "
                 + "public pension, and military retired pay all at once, so each gets its own card and its own "
                 + "<i>Use ...</i> checkbox. They are never merged. Each card carries the identical control set; "
                 + "the only difference between the three is the defaults, which is genuinely the only difference "
                 + "between the instruments. All three default OFF and contribute $0 until enabled, in the Pro "
                 + "PoS engine, the Guyton-Klinger tab and the SS Optimizer alike.</p>"
                 + "<p><b>COLA.</b> <i>None</i> is a fixed nominal check that never rises &mdash; the usual case "
-                + "for private pensions and non-COLA annuities, and what the pre-v11 annuity did "
-                + "unconditionally. <i>Fixed %</i> compounds a set rate. <i>Tracks inflation</i> rides each "
+                + "for private pensions and non-COLA annuities. "
+                + "<i>Fixed %</i> compounds a set rate. <i>Tracks inflation</i> rides each "   // v4 2026-12-24 (Q68)
                 + "path's simulated inflation, holding real purchasing power flat. The optional "
                 + "<i>COLA haircut</i> subtracts a constant amount from the indexing each year and defaults to "
                 + "0; it is the same control Social Security has, and exists because CPI-W weights a "
@@ -6525,7 +6526,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                 + "event: 0% for a single-life annuity or pension, 50/75/100% for a joint-and-survivor "
                 + "election, 55% for the standard military Survivor Benefit Plan. It applies only when "
                 + "<i>Reduces on</i> names a person AND a death year is set on the Death Event card; the "
-                + "default is <i>None</i>, so nothing changes unless you say so. <b>This corrects a pre-v11 "
+                + "default is <i>None</i>, so nothing changes unless you say so. <b>This corrects an earlier "   // v4 2026-12-24 (Q68)
                 + "defect</b>: the annuity kept paying 100% forever after a death while Social Security "
                 + "correctly stopped for the decedent.</p>"
                 + "<p><b>Taxation.</b> Federally these are ordinary income and the taxable share defaults to "
@@ -6535,7 +6536,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                 + "earnings, taxed, split by the IRS exclusion ratio (investment in the contract divided by "
                 + "total expected payments). That exclusion ends once the investment is fully recovered, after "
                 + "which the whole payment is taxable &mdash; enter that year in <i>Fully taxable from year</i>. "
-                + "Leaving the defaults at 100% and 0 reproduces the pre-v11 treatment exactly.</p>"
+                + "Leaving the defaults at 100% and 0 taxes every payment in full.</p>"   // v4 2026-12-24 (Q68)
                 + "<p><b>State tax.</b> <i>Exempt from state income tax</i> removes a stream from the STATE "
                 + "taxable base only; federal tax is unaffected. <b>Arizona exempts military retired pay in "
                 + "full</b> (tax year 2021 onward), which is why that card defaults to checked. The exemption "
@@ -7046,7 +7047,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                 + "0 means 'never go red'. Raise it for a safety cushion.<br><br>"
                 + "Inside the terminal-grace window this floor drops to 0. A negative<br>"
                 + "year there is not forgiven: the final-years top-up has already spent<br>"
-                + "the portfolio and the cash reserve on it (v1 2026-10-29).<br>"
+                + "the portfolio and the cash reserve on it (since 2026-10-29).<br>"
                 + "SS Optimizer only.</html>");
 
         spOptTermGrace = spinI(3, 0, 5, 1, "#");   // v1 2026-10-19 (TG1): default 3 (was 1), matching Shortfall grace
@@ -7057,7 +7058,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                 + "of-success target, re-solved each year -- it is not a 'spend the<br>"
                 + "balance to zero' rule -- so near the end its draw can leave a gap<br>"
                 + "while money is still in the account. The final-years top-up (last 5<br>"
-                + "plan years, v1 2026-10-29) now draws that money -- the portfolio,<br>"
+                + "plan years, since 2026-10-29) now draws that money -- the portfolio,<br>"
                 + "then the cash reserve -- and brings the gap to $0, which is below a<br>"
                 + "positive buffer. This window keeps those $0 years from marking a good<br>"
                 + "claiming strategy 'infeasible'.<br><br>"
@@ -7568,7 +7569,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                             + "<i>Historical Stress Scenario</i> card.</html>";
                     case 2: return "<html>The guardrail withdrawal in the first drawing year, <b>before</b> the<br>"
                             + "go-go multiplier. This is the baseline the recovery metric returns to.<br><br>"
-                            + "<b>Why before the multiplier (v12):</b> the planned step-down when go-go<br>"
+                            + "<b>Why before the multiplier:</b> the planned step-down when go-go<br>"
                             + "ends is a spending choice, not a cut. Measured after the multiplier, it<br>"
                             + "counted as a cut, and 'recovery' meant returning to the go-go level --<br>"
                             + "which by design never happens. Only guardrail moves count here.</html>";
@@ -10157,7 +10158,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                 + "MFJ, inflation-indexed), leaving headroom so an income surprise does not<br>"
                 + "trip the surcharge. Default $13,000 (with Standard selected, a ~" + target + "<br>"
                 + "MAGI target in " + py + " dollars, the plan's first year).<br><br>"
-                + "<b>Inflation-indexed</b> (v12): enter it in " + py + " dollars (the plan's first<br>"
+                + "<b>Inflation-indexed</b>: enter it in " + py + " dollars (the plan's first<br>"
                 + "year); each year it grows with inflation, as the threshold does under Full<br>"
                 + "CPI (current law), so the cushion -- and the MAGI target -- hold steady in<br>"
                 + "today's dollars.</html>");

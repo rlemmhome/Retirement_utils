@@ -1,4 +1,4 @@
-# RiskBased_ProbOfSuccess handoff -- v4 (started Dec 24, 2026, 4:51 PM MST; updated Dec 24, 2026, 5:11 PM MST)
+# RiskBased_ProbOfSuccess handoff -- v4 (started Dec 24, 2026, 4:51 PM MST; updated Dec 24, 2026, 5:58 PM MST)
 
 Start here for `RiskBased_OptSocSec_v4`. The v3 history (Q60-Q66, Findings 17-22, every v3 build) is in
 `claude/riskbased-probofsuccess-handoff-v3.md`; the v2 history (Q18-Q59, Findings 1-16) is in
@@ -13,7 +13,8 @@ it to git under the same name each time.
 
 | Build | Stamp | SHA-256 | Lines |
 |---|---|---|---|
-| **v4 current** `RiskBased_OptSocSec_v4.java` (v4 start, rename only) | Thursday, December 24, 2026 at 4:34 PM MST (UTC-7) | 7efdb8e5a4fc3622d9cc4af8e6ed78efe661e8e86853bdfda473baf1499a2445 | 20,095 |
+| **v4 current** `RiskBased_OptSocSec_v4.java` (v4 start + Q68) | Thursday, December 24, 2026 at 5:44 PM MST (UTC-7) | 2ba7059c546ba0f58a86c1e2046718461ccfcf778c56ecc021a96d18280315ba | 20,096 |
+| v4 start (rename only) | Thursday, December 24, 2026 at 4:34 PM MST | 7efdb8e5a4fc3622d9cc4af8e6ed78efe661e8e86853bdfda473baf1499a2445 | 20,095 |
 | **v3 release (frozen)** `RiskBased_OptSocSec_v3.java` (Q60-Q66) | Wednesday, December 9, 2026 at 1:59 PM MST | fee7fb7c86fcd4847d2ba1b63a79ffedc1c87f1000993d4af00337e305d27464 | 20,095 |
 | **v2 release (frozen)** `RiskBased_OptSocSec_v2.java` | Wednesday, November 25, 2026 at 12:16 PM MST | 1c3af71beb5f4a7dd46c270876f8c0e4adb620efee474ce76d05c613623d6e5d | 19,689 |
 
@@ -24,7 +25,7 @@ it to git under the same name each time.
 - Keep the header "Last modified" line (line 3) and `BUILD_STAMP` (line 118) identical; the stamp is the build time in
   Phoenix time. Never stamp a scratch or kit file with a future time (check `date` right before writing a stamp).
 - Change markers: existing `// v2 2026-...` and `// v3 2026-...` markers stay; new ones read `// v4 2026-MM-DD (Qnn)`.
-- Numbering continues: next queue item **Q68** (Q67 = lumpy spending, spec to come), next finding **24**.
+- Numbering continues: next queue item **Q69** (Q67 = lumpy spending, Q68 = old version tags), next finding **24**.
 - The JAR is named after the main class: `RiskBased_OptSocSec_v4.jar`. In IntelliJ the v4 artifact needs its own
   MANIFEST.MF (e.g. `manifests/v4`), Main-Class `com.hiflite.riskbased_optsocsec.RiskBased_OptSocSec_v4`.
 
@@ -50,8 +51,8 @@ it to git under the same name each time.
 
 ## 3. Open items
 
-Bob's order (Dec 24, 4:32 PM): 1 = v4 start (built); 2 = old version tags; 3 = Q67. Three separate deliveries; 2 and 3 were
-planned for Dec 25 or later. Each needs its wording preview or spec approved first, then "regenerate".
+Bob's order (Dec 24, 4:32 PM): 1 = v4 start (built 4:34 PM); 2 = old version tags (Q68, built 5:44 PM); 3 = Q67, next: write the
+full spec with wording previews, get approval, then "regenerate".
 
 ### Agreed, not built
 
@@ -61,7 +62,6 @@ None that is ready to build. Q67's design and its Assumptions 7e text are agreed
 
 | Item | Status | Content |
 |---|---|---|
-| **Finding 23** old version tags on screen | Proposed Dec 24, 3:05 PM as three titles; counted again after the v4 start: about 90 places. Not agreed; needs a wording preview | The on-screen text carries internal generation tags from v1 to v12, which now read as if they were app versions; "(v4)" on Filing status and Assumptions 3a now looks like "new in v4". Labels: "SS bridge mode (v9)", its choice "From first claim (v6)", "SS haircut % (v6, stress)", "Slow-go multiplier (v6)", card title "Tax Engine (v3)", "Death event (v6)", "Year of death (v6)", "User Traditional share % (v6)", "Survivor spending reduction % (v6)"; Assumptions titles 3, 3a and 9; about 75 more in tooltips and Assumptions paragraphs, several with a date ("(v12 2026-10-11)"). Suggested: drop the tags, keep the dates. Text only. The combo choice text may be matched somewhere in code -- check before changing. Provenance markers in code COMMENTS stay. GuiQ60 / GuiQ63 look for "3. Tax engine (v3)". |
 | **Q67** lumpy spending | Asked Dec 24, 1:48 PM; Bob's decisions 2:39 PM and 3:03 PM; Assumptions 7e text APPROVED 5:10 PM; full spec with the other wording previews to come | An extensible list of one-year planned expenses: year, amount in today's (plan-start-year) dollars, description. NO save-up option (money saved for an emergency goes into the savings account by hand). The savings account is never used for a lump automatically: at the annual run for the year the lump falls in, Bob lowers the savings balance and the lump by the same amount. The lump is an extra portfolio withdrawal grossed up for its own tax, so Surplus/gap is unchanged (Bob knows the IRMAA cliff can make it costlier); Traditional first, Roth once Traditional is empty. The PoS solver sees future lumps (like the SS bridge schedule). Guyton-Klinger: same as Pro PoS. SS Optimizer: included. To confirm in the spec: the lump does not count in that year's GK guardrail rate; the fingerprint carries the list only when it is non-empty (no SCORER bump). UI idea: card "Planned Lump Expenses" (working name) with an "Edit..." dialog holding the list and a one-line summary; "Lump spend" column; Total spend includes the lump; Summary, export. |
 
 **Q67, Assumptions 7e text (shown Dec 24, 3:05 PM; approved by Bob Dec 24, 5:10 PM).** After 7d, with a Contents entry; built in a helper.
@@ -92,6 +92,36 @@ None that is ready to build. Q67's design and its Assumptions 7e text are agreed
 > room first, so the conversion shrinks by about the same amount at about the same tax rate. A lump larger than that year's
 > conversion raises MAGI above the fill target and can cross an IRMAA threshold; the surcharge then appears two years later
 > (section 6). Spreading a large lump over two years, or paying part of it from savings, avoids that.
+
+### Built Dec 24, 2026 (5:44 PM) -- Q68, old version tags (closes Finding 23)
+
+Wording approved and "regenerate" Dec 24, 5:43 PM. Text only, 91 source lines; provenance markers in code COMMENTS stay. **Labels (9), tag dropped:** SS bridge mode, its choice "From first claim", "SS haircut % (stress)", Slow-go multiplier, card title "Tax Engine", Death event, Year of death, User Traditional share %, Survivor spending reduction %. **Assumptions titles (3, heading + Contents):** "3. Tax engine -- federal + state + IRMAA + NIIT", "3a. Single mode -- spouse fields disabled", "9. RMDs, additional stress inputs, and deliberately omitted features". **42 more, tag dropped, nothing else changes.** **20 dated:** "(v12 2026-10-11)" became "(since 2026-10-11)"; "Since v1 (2026-10-12)" became "Since 2026-10-12". **14 reworded** (table below). One comment after BUILD_STAMP states the rule: no new generation
+tags in labels, tooltips or Assumptions.
+
+**The reworded sentences:**
+
+| Where | Now | New |
+|---|---|---|
+| Slow-go multiplier tooltip | Default 1.000 / 0 years = disabled, which reproduces every pre-v6 scenario exactly. | Default 1.000 / 0 years = disabled: spending goes straight from go-go to no-go. |
+| Filing status tooltip | v6: for a mid-projection survivor transition, prefer the Death event control below | For a mid-projection survivor transition, prefer the Death event control below |
+| -> Savings (year) cell and header tooltips (2) | v8: this overage is RETAINED | This overage is RETAINED |
+| Trad Bal header tooltip | Unlike v5, this balance is drawn down | This balance is drawn down |
+| Cash reserve (total) header tooltip | no wobble, no lag. (v8 replaced the old median-composite version, which wobbled/lagged.) | no wobble, no lag. |
+| Assumptions 7, buffer | as before v12 | as before 2026-10-03 |
+| Assumptions 9, SS benefit haircut | (v6 stress input) | (stress input) |
+| Assumptions 9, SS bridge modes | legacy v6 behavior | the earlier behavior |
+| Assumptions 11, Real / Nominal | today's dollars (since v11): every floor | today's dollars: every floor |
+| Assumptions 11, Clicks on the results table | ends with "Before v11 a click anywhere launched a simulation, so a row could not be inspected without running it." | sentence removed |
+| Assumptions 12, COLA | non-COLA annuities, and what the pre-v11 annuity did unconditionally. | non-COLA annuities. |
+| Assumptions 12, Survivor continuation | This corrects a pre-v11 defect | This corrects an earlier defect |
+| Assumptions 12, Taxation | Leaving the defaults at 100% and 0 reproduces the pre-v11 treatment exactly. | Leaving the defaults at 100% and 0 taxes every payment in full. |
+
+**Verification:** 21 warnings, same kinds; ASCII-clean; harness A-Q byte-identical (SCORER_VERSION stays 26); mdiff: buildInputPanel,
+buildOutputPanel, buildSsOptimizerPanel, the Pro cell and header tooltips, the bridge choice list and the stamp users (the
+Assumptions text does not show in mdiff). GuiQ68 (new) 22/22: 1,394 on-screen texts read on both builds; every one equals the old
+text with the approved rules applied, and no v1-v12 tag is left; the v4 start fails it as it should. Same lines on both v4
+builds: GuiQ29, GuiQ47, GuiQ59 save, GuiQ60, GuiQ63, GuiQ64, GuiQ65, GuiQ66, GuiF3, AsmQ56, OptRunSeed; same SS Optimizer
+fingerprint. Real 2x picture of the three cards sent to Bob. The bridge choice is saved by index, so old files load unchanged.
 
 ### Built Dec 24, 2026 (4:34 PM) -- v4 start
 
@@ -142,6 +172,7 @@ nominal of each conversion in the torpedo zone); 2043-2057 below the cap (20-32%
   a JWindow), capture with `Robot.createMultiResolutionScreenCapture` and take the largest variant. Painting a 1x
   layout with g.scale(2,2) clips the widest line and squeezes spaces after bold/italic runs (that was Finding 19).
   A 1700 x 1050 app window at 2x needs an Xvfb screen of about 3600 x 2300.
+- **Which texts did a build change?** Run GuiQ68 in reference mode on both builds and diff the two q68_ref.txt files.
 - **Bytecode diffs.** A method that only changed `ldc` to `ldc_w` is constant-pool growth, not a code change. A new
   anonymous class renumbers every later `$N` class; use harness/mdiff.py, not bcdiff2.py, then. javap does not
   print very long string constants, so a change inside the Assumptions HTML shows in neither tool -- confirm with
@@ -176,10 +207,10 @@ nominal of each conversion in the torpedo zone); 2043-2057 below the cap (20-32%
 
 ## 5. Verifying a build
 
-- Test kit `riskbased_probofsuccess_testkit_20261224.tar.gz` (sent to Bob Dec 24 to add to the Project; workspace copy
+- Test kit `riskbased_probofsuccess_testkit_20261224b.tar.gz` (sent to Bob Dec 24, after the 5:44 PM build, to add to the Project; workspace copy
   /home/claude/kit4). Default class v4 (`APPCLASS=..._v3` for v3); zero-diff baseline `out/v4base_A..Q.txt`, the same bytes as
-  the v3 kits' `v3base_*`. New in it: OptRunSeed (OptRun with Re-randomize off), GuiQ59 follows the version of the class
-  under test, mdiff.py compares builds of different versions. It holds everything the 20261209b kit does. README lists the
+  the v3 kits' `v3base_*`. New in it: GuiQ68 (every on-screen text, old build vs new), OptRunSeed (OptRun with Re-randomize off), GuiQ59 follows the version of the class
+  under test, mdiff.py compares builds of different versions. It holds everything the 20261209b and 20261224 kits do. README lists the
   GUI tests and which older ones fail on every build. `run_gui.sh <classes> <Test> [java opts] [-- args]`, `GUI_HOME=<dir>` to
   keep one home across runs. GuiQ65 copies files into /tmp/q65: run one at a time.
 - Workspace setup: `apt-get update`, then `apt-get install -y openjdk-25-jdk` (the FULL package -- the
