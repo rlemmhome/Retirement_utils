@@ -1,4 +1,4 @@
-# RiskBased_ProbOfSuccess handoff -- v4 (started Dec 24, 2026, 4:51 PM MST; updated Dec 24, 2026, 5:58 PM MST)
+# RiskBased_ProbOfSuccess handoff -- v4 (started Dec 24, 2026, 4:51 PM MST; updated Dec 24, 2026, 9:20 PM MST)
 
 Start here for `RiskBased_OptSocSec_v4`. The v3 history (Q60-Q66, Findings 17-22, every v3 build) is in
 `claude/riskbased-probofsuccess-handoff-v3.md`; the v2 history (Q18-Q59, Findings 1-16) is in
@@ -13,7 +13,8 @@ it to git under the same name each time.
 
 | Build | Stamp | SHA-256 | Lines |
 |---|---|---|---|
-| **v4 current** `RiskBased_OptSocSec_v4.java` (v4 start + Q68) | Thursday, December 24, 2026 at 5:44 PM MST (UTC-7) | 2ba7059c546ba0f58a86c1e2046718461ccfcf778c56ecc021a96d18280315ba | 20,096 |
+| **v4 current** `RiskBased_OptSocSec_v4.java` (Q67, Q69, Q70) | Thursday, December 24, 2026 at 8:51 PM MST (UTC-7) | 7b9ca5076ca948d82c810196bfe57b531af1bfd57de669ce2f47ab74d6c43319 | 20,836 |
+| v4 start + Q68 | Thursday, December 24, 2026 at 5:44 PM MST | 2ba7059c546ba0f58a86c1e2046718461ccfcf778c56ecc021a96d18280315ba | 20,096 |
 | v4 start (rename only) | Thursday, December 24, 2026 at 4:34 PM MST | 7efdb8e5a4fc3622d9cc4af8e6ed78efe661e8e86853bdfda473baf1499a2445 | 20,095 |
 | **v3 release (frozen)** `RiskBased_OptSocSec_v3.java` (Q60-Q66) | Wednesday, December 9, 2026 at 1:59 PM MST | fee7fb7c86fcd4847d2ba1b63a79ffedc1c87f1000993d4af00337e305d27464 | 20,095 |
 | **v2 release (frozen)** `RiskBased_OptSocSec_v2.java` | Wednesday, November 25, 2026 at 12:16 PM MST | 1c3af71beb5f4a7dd46c270876f8c0e4adb620efee474ce76d05c613623d6e5d | 19,689 |
@@ -25,7 +26,8 @@ it to git under the same name each time.
 - Keep the header "Last modified" line (line 3) and `BUILD_STAMP` (line 118) identical; the stamp is the build time in
   Phoenix time. Never stamp a scratch or kit file with a future time (check `date` right before writing a stamp).
 - Change markers: existing `// v2 2026-...` and `// v3 2026-...` markers stay; new ones read `// v4 2026-MM-DD (Qnn)`.
-- Numbering continues: next queue item **Q69** (Q67 = lumpy spending, Q68 = old version tags), next finding **24**.
+- Numbering continues: next queue item **Q71** (Q67 = lumpy spending, Q68 = old version tags, Q69 = Conv Tax split,
+  Q70 = Finding 15 text), next finding **26**. Q71 is free: Finding 25's fix would take it if Bob agrees.
 - The JAR is named after the main class: `RiskBased_OptSocSec_v4.jar`. In IntelliJ the v4 artifact needs its own
   MANIFEST.MF (e.g. `manifests/v4`), Main-Class `com.hiflite.riskbased_optsocsec.RiskBased_OptSocSec_v4`.
 
@@ -38,8 +40,8 @@ it to git under the same name each time.
 - No code until Bob says "regenerate"; after every reply, remind him of agreed-but-unbuilt items.
 - Every build: compile-clean with `javac -Xlint:all` giving 21 warnings of the same kinds (serial 11,
   dangling-doc-comments 6, rawtypes 2, cast 1, this-escape 1); ASCII-clean (test files too -- write `\u2014`
-  escapes with a script, the Write tool turns them into the character); harness A-Q byte-identical to the
-  baseline unless a logic change was agreed (with an empty lump list Q67 must be byte-identical); bytecode diff
+  escapes with a script, the Write tool turns them into the character); harness A-S byte-identical to the
+  baseline unless a logic change was agreed; bytecode diff
   limited to the agreed methods; then send the file
   and end with a bare numbered commit list.
 - Show wording previews before UI text changes; name the card when referring to an input; tooltip and
@@ -51,47 +53,38 @@ it to git under the same name each time.
 
 ## 3. Open items
 
-Bob's order (Dec 24, 4:32 PM): 1 = v4 start (built 4:34 PM); 2 = old version tags (Q68, built 5:44 PM); 3 = Q67, next: write the
-full spec with wording previews, get approval, then "regenerate".
-
 ### Agreed, not built
 
-None that is ready to build. Q67's design and its Assumptions 7e text are agreed; its spec and other wording are not yet approved.
+Nothing.
 
-### In preparation
+### Built Dec 24, 2026 (8:51 PM) -- Q67 planned lump expenses, Q69 Conv Tax split, Q70 terminal batch text
 
-| Item | Status | Content |
-|---|---|---|
-| **Q67** lumpy spending | Asked Dec 24, 1:48 PM; Bob's decisions 2:39 PM and 3:03 PM; Assumptions 7e text APPROVED 5:10 PM; full spec with the other wording previews to come | An extensible list of one-year planned expenses: year, amount in today's (plan-start-year) dollars, description. NO save-up option (money saved for an emergency goes into the savings account by hand). The savings account is never used for a lump automatically: at the annual run for the year the lump falls in, Bob lowers the savings balance and the lump by the same amount. The lump is an extra portfolio withdrawal grossed up for its own tax, so Surplus/gap is unchanged (Bob knows the IRMAA cliff can make it costlier); Traditional first, Roth once Traditional is empty. The PoS solver sees future lumps (like the SS bridge schedule). Guyton-Klinger: same as Pro PoS. SS Optimizer: included. To confirm in the spec: the lump does not count in that year's GK guardrail rate; the fingerprint carries the list only when it is non-empty (no SCORER bump). UI idea: card "Planned Lump Expenses" (working name) with an "Edit..." dialog holding the list and a one-line summary; "Lump spend" column; Total spend includes the lump; Summary, export. |
+Spec and wording approved Dec 24, 7:35 PM; RMD rule accepted, "document it on the assumptions tab, and in a tooltip", and "regenerate" 7:40 PM.
+**The full spec, the measurements and what the build added: `claude/riskbased-probofsuccess-lump-expenses-spec.md` (section 8 = as built).** In short:
 
-**Q67, Assumptions 7e text (shown Dec 24, 3:05 PM; approved by Bob Dec 24, 5:10 PM).** After 7d, with a Contents entry; built in a helper.
+- **Q67.** Card "Planned Lump Expenses" (below Annual Spending) with an "Edit list..." window: Use, Year, Amount (start-year dollars), Description. In a
+  lump's year the portfolio pays the lump plus the tax on that withdrawal, Traditional first, then Roth, so the year's Surplus/gap does not change. An RMD
+  larger than the planned withdrawal pays first. The PoS solver sees every future lump with an estimated tax (`buildLumpSchedule`). GK and Stress Test the
+  same way, outside that year's guardrail test. Savings pay only what an empty portfolio cannot, through the two existing short-year rules. Column "Lump
+  spend" (model 32 on Pro PoS, 24 on GK, shown after Medical, only when the run has a lump). Saved as `lump.*` keys.
+  The approved Assumptions 7e text, with the RMD paragraph, is in `assumptions7eLumps()`.
+- **Q69.** Conv Tax cell tooltip: federal and state parts, Form W-4R and Arizona A-4P rates (EnhRow `convTaxState`; federal = convTax less it).
+- **Q70.** Assumptions 11 "From a terminal" replaces "Headless". Closes Finding 15.
 
-> **7e. Planned lump expenses -- paid from the portfolio; the savings account by hand (since v4)**
->
-> Planned lump expenses (Planned Lump Expenses card) are one-time costs in a given year, such as a roof or a car. They are
-> entered in the plan's first-year (today's) dollars, and each simulated lifetime grows them with its own inflation. The
-> program pays a lump from the portfolio. It withdraws enough to cover the lump and the tax on that extra withdrawal, so the
-> year's Surplus/gap does not change. The extra comes from Traditional first and from Roth once Traditional is empty, the
-> same order as other spending. The PoS solver knows every future lump, so the withdrawals in earlier years are sized with
-> them in view. Guyton-Klinger and the SS Optimizer include the lumps too.
->
-> **The savings account is never used for a lump automatically.** It is set aside for sequence-of-returns risk (section 7).
-> Whether to spend some of it on a lump is a decision to make when the lump is due, with the real balances in hand. Section
-> 7b applies the same rule to Roth conversion tax. To use it, at the annual run for the year the lump falls in, lower the
-> Savings account balance (Account Balances card) by the part you will take from it, and lower the lump by the same amount.
-> Example (made-up numbers): a $25,000 lump next year, $10,000 of it from savings. Enter the Savings account as $40,000
-> instead of $50,000, and the lump as $15,000. Do not lower the savings balance early for a lump several years away. The
-> balance is today's, so the money would leave the plan now rather than in the lump's year. With *These savings can cover
-> short years before the last 5* checked, it would also stop covering short years in between.
->
-> **Why this is not automatic.** A rule such as "use savings down to $X, then the portfolio" would have to decide how much
-> savings is left on each simulated lifetime after that lifetime's earlier short years. It would also spend the reserve
-> without your decision.
->
-> **Taxes and IRMAA.** A lump drawn from Traditional is ordinary income. In a Roth conversion year it uses up the conversion
-> room first, so the conversion shrinks by about the same amount at about the same tax rate. A lump larger than that year's
-> conversion raises MAGI above the fill target and can cross an IRMAA threshold; the surcharge then appears two years later
-> (section 6). Spreading a large lump over two years, or paying part of it from savings, avoids that.
+**Code map.** `LumpSpend` record and `SimInputs.lumps` with `lumpCounts` / `lumpAt` / `lumpKey` / `hasLumps`; `buildLumpSchedule`, `lumpsFrom`; new last
+arguments `lumpTrad, lumpNet` on `fanYearGap` and `tableYearGap`; `gkTax`; screen code in one block above `updateSpendingCardTitle` (`buildLumpCard`,
+`refreshLumpSummary`, `showLumpDialog`, `lumpCellTip`, `convTaxSplitHtml`, `proColumnOrder`, `showGkLumpColumn`); Assumptions helpers `assumptions7eLumps`,
+`assumptionsToc7d7e`, `assumptions11Terminal`, `assumptions13LumpNote`.
+
+**Verification:** 21 warnings, same kinds; ASCII-clean; SCORER_VERSION stays 26. Without a lump: harness A-Q byte-identical once the new fields are left
+out, the same SS Optimizer fingerprints on the Nov 19 and Dec 8 plans, and only the added or replaced texts differ (GuiQ68 reference mode, both builds).
+LumpTie 107/107: a lump leaves its own year's Surplus/gap unchanged within $1 on the table and GK and within 1 cent on every fan path, in 24 cases. GuiQ67
+49/49 on screen. 25 older GUI tests: same lines as the 5:44 PM build apart from the longer Conv Tax tooltip. `--batch` runs with a lump file. v3 opens a v4 file
+with lumps without complaint and ignores them. Harness R and S (new) hold the lump engine; 1 and 2 threads agree.
+
+**Worth knowing.** With Bob's example lumps (2029 $20,000, 2032 $60,000) the Dec 8 plan's own claim dates go from PASS to fail in the SS Optimizer: the 2027
+surplus falls from $30,859 to $26,358, below his $30,000 Go-go floor, and the worst slow-go year from $18,006 to $15,427, below his $18,000 floor. The
+floors had only $859 and $6 to spare before the lumps.
 
 ### Built Dec 24, 2026 (5:44 PM) -- Q68, old version tags (closes Finding 23)
 
@@ -139,7 +132,9 @@ identical; GuiQ66 8/8 on v4; the SS Optimizer fingerprints of the Nov 19 and Dec
 |---|---|
 | Finding 1 | GK engine draws the SS bridge; not checked for the Q19 unpaid-draw pattern. Bob: leave for now. |
 | Finding 2 | Spouse counted as a Medicare enrollee for the whole year she turns 65, so IRMAA can be overstated that year. Bob: leave for now. |
-| Finding 15 | Command-line `--batch` fails with HeadlessException in every build since at least Oct 30, 2026. Bob told Nov 25; no fix requested. Assumptions 11 still describes batch mode as working. |
+| Finding 15 | CORRECTED Dec 24, 2026: `--batch` works when there is a screen (tested on v4 and the v3 release: runs to the end, exit code 0, the program window is open meanwhile) and stops with HeadlessException only without one. The Nov 25 finding ("fails in every build") came from tests with no display. Not tested on Bob's desktop. CLOSED by Q70 (text). |
+| Finding 24 | Cosmetic, on every build checked (v4 5:44 PM and 8:51 PM): the Pro PoS table opens with every column 75 px wide, so Portfolio bal reads "$1,950,...". The intended widths (120 for Portfolio bal) are set, then lost when `applyProColumnVisibility()` runs before the table is laid out (it reads getWidth, not the preferred width). Reported to Bob Dec 24; no fix requested yet. |
+| Finding 25 | Old bug, found Dec 24, 2026 after the 8:51 PM build was frozen; on the 5:44 PM build too (1 of 25 loads) and in 3 of 9 `--batch` runs of the lump plan on the 8:51 PM build. `--batch` sometimes scores the plan with the wrong life expectancies (seen: spouse 87 instead of 95, so 29 plan years instead of 31 and another PASS/fail). Cause: `runHeadlessBatch` loads the scenario on the main thread while the window's own start-up step (`updatePlanAgeDefaults`, queued in `buildInputPanel`) is still waiting on the event thread and then overwrites the loaded ages. The program itself is safe: a person loads long after that step. A wrong run is saved under another fingerprint, so the program never shows it as this plan's result. Fix (not agreed yet): load inside `SwingUtilities.invokeAndWait`, after the queued steps. Kit test: BatchLoad. |
 | Finding 21 | Test display only (window growth under Xvfb after a font change); Bob's desktop unaffected. Testing note. |
 | Q41 | Puerto Rico in the Tax Engine state list, for Bob's friend: sized Nov 17, not agreed (details in the old handoff). |
 | Plan notes | `claude/plan-notes-manual-actions.md`: (1) stop conversions by hand with about $65,000-$80,000 left in Traditional (manual, last year only; not to be automated); (2) Nov 28 fill-setting sweep -- keep top of 22% + IRMAA Standard; (3) $10,000 conversion buffer. |
@@ -156,7 +151,7 @@ nominal of each conversion in the torpedo zone); 2043-2057 below the cap (20-32%
 
 - **v3 and v4 share one data folder** (`~/.retirement_utils/.retirement_cash_flow`): scenarios, Recent Files, app.prefs and
   `ss_optimizer_results.csv`. Measured Dec 24: same SS Optimizer fingerprint on both, and a scenario saved by each differs
-  only in the version on line 1 and the save time. Once Q67 is in, v3 will silently ignore the lump entries of a v4 file.
+  only in the version on line 1 and the save time. Since Q67, v3 opens a v4 file and silently ignores its lump entries.
 - **Assumptions size limit.** The Assumptions HTML concatenations are near the 65,535-byte class-file limit
   (html ~65,200, html2 ~64,500 bytes). New text goes in a static helper method appended with `+ helper()`
   (see assumptions1PosRange, assumptions1ConvTaxSolve, assumptions7KeepTrad, assumptions11PosNotes,
@@ -179,6 +174,13 @@ nominal of each conversion in the torpedo zone); 2043-2057 below the cap (20-32%
   `grep -a '<new text>' <class file>` (text inside an anonymous class's method lives in that `$N.class`).
 - **Harness dump.** The harness prints every EnhRow field, so a new field adds lines to every scenario; compare
   with that field filtered out to see real changes.
+  For Q67/Q69 filter `lump|convTaxState`.
+- **Lump spend column (Q67).** Model column 32 on Pro PoS (`COL_LUMP`), shown right after Medical through `proColumnOrder`; model column 24
+  on GK (`GK_COL_LUMP`). It is the last model column, so code and tests that use the old column numbers still work.
+- **`fanYearGap` has 20 parameters** and `tableYearGap` two more than before Q67; a test that calls them by reflection must pass
+  `lumpTrad, lumpNet` (0, 0 = no lump).
+- **Loading a plan in code (Finding 25).** The window queues start-up steps that reset both life expectancies. Load in a second event-thread
+  step, never in the same one that builds the window and never straight from the main thread.
 - **readInputs side effects.** `readInputs()` calls `syncActiveThresholds()` (pushes edited tax figures to the
   TaxEngine statics; can stop a running batch). Anything called from `syncActiveThresholds` must not call
   `readInputs()`. `checkProStale()` calls `readInputs()`, so it returns early while an SS Optimizer batch runs.
@@ -195,8 +197,8 @@ nominal of each conversion in the torpedo zone); 2043-2057 below the cap (20-32%
 - **Tax-year sets (Q38/Q44).** 2026 and 2027 tables; a scenario without `tax.thresholdYear` loads the 2026 set.
   "Reset to 2026" greys out Jan 1, 2027 and is hidden from Feb 1, 2027 (`reset2026State`). The 2028 figures
   (brackets Oct-Nov 2027, IRMAA mid-Nov 2027) will need constants, a Reset button and Assumptions text.
-- **Engine behaviour worth remembering.** The PoS solver does no tax math and does not see future conversion
-  tax; spending draws Traditional first; conversion tax is paid out of the conversion (or the holding account
+- **Engine behaviour worth remembering.** The PoS solver does no tax math (one exception: the estimated tax on
+  planned lumps, Q67) and does not see future conversion tax; spending draws Traditional first; conversion tax is paid out of the conversion (or the holding account
   when that box is on); the SS Optimizer never gates below 60% PoS, always scores with "These savings can cover
   short years before the last 5" off, and holds locked or already-started SS dates. Ordinary tax comes out of
   Surplus/gap while conversion tax comes out of the portfolio, so Actual PoS and final balance lean against
@@ -207,10 +209,10 @@ nominal of each conversion in the torpedo zone); 2043-2057 below the cap (20-32%
 
 ## 5. Verifying a build
 
-- Test kit `riskbased_probofsuccess_testkit_20261224b.tar.gz` (sent to Bob Dec 24, after the 5:44 PM build, to add to the Project; workspace copy
-  /home/claude/kit4). Default class v4 (`APPCLASS=..._v3` for v3); zero-diff baseline `out/v4base_A..Q.txt`, the same bytes as
-  the v3 kits' `v3base_*`. New in it: GuiQ68 (every on-screen text, old build vs new), OptRunSeed (OptRun with Re-randomize off), GuiQ59 follows the version of the class
-  under test, mdiff.py compares builds of different versions. It holds everything the 20261209b and 20261224 kits do. README lists the
+- Test kit `riskbased_probofsuccess_testkit_20261224c.tar.gz` (sent to Bob Dec 24, after the 8:51 PM build, to add to the Project; workspace copy
+  /home/claude/kit5). Default class v4 (`APPCLASS=..._v3` for v3); zero-diff baseline `out/v4base_A..S.txt` from the 8:51 PM build (A-Q without the
+  `lump*` and `convTaxState` fields equal the v3 kits' `v3base_*`). New in it: LumpTie, LumpRun, GuiQ67, ShotQ67, harness scenarios R and S, BatchLoad (Finding 25). From the b kit: GuiQ68 (every on-screen text, old build vs new), OptRunSeed (OptRun with Re-randomize off), GuiQ59 follows the version of the class
+  under test, mdiff.py compares builds of different versions. It holds everything the earlier kits do. README lists the
   GUI tests and which older ones fail on every build. `run_gui.sh <classes> <Test> [java opts] [-- args]`, `GUI_HOME=<dir>` to
   keep one home across runs. GuiQ65 copies files into /tmp/q65: run one at a time.
 - Workspace setup: `apt-get update`, then `apt-get install -y openjdk-25-jdk` (the FULL package -- the

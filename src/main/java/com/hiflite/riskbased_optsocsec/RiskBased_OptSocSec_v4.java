@@ -1,6 +1,6 @@
 // ==============================================================
 // RiskBased_OptSocSec_v4.java
-// Last modified: Thursday, December 24, 2026 at 5:44 PM MST (UTC-7)
+// Last modified: Thursday, December 24, 2026 at 8:51 PM MST (UTC-7)
 // ==============================================================
 package com.hiflite.riskbased_optsocsec;
 
@@ -22,7 +22,7 @@ import java.text.NumberFormat;
 import java.time.LocalDate;
 import java.util.*;
 import java.util.List;
-//
+
 /**
  * RiskBased_OptSocSec_v4.java
  *
@@ -115,7 +115,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
     // "Last modified" line on each edit.
     private static final String APP_NAME = "Retirement Cash-Flow and PoS Simulator";
     private static final String APP_VERSION = "v4";
-    private static final String BUILD_STAMP = "Thursday, December 24, 2026 at 5:44 PM MST (UTC-7)";
+    private static final String BUILD_STAMP = "Thursday, December 24, 2026 at 8:51 PM MST (UTC-7)";
     // v4 2026-12-24 (Q68): on-screen text no longer carries the old internal generation tags (v1-v12),
     // which read like app versions; dates stay ("since 2026-10-11"). Do not add new ones to labels,
     // tooltips or Assumptions. The tags in code comments are history and stay.
@@ -322,6 +322,8 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
     private static final int COL_MAGI      = 24;   // v7 (inserted left of Roth Conv)
     private static final int COL_ROTH_CONV = 25;   // v3 (was 24; +1 for MAGI)
     private static final int COL_CONV_TAX  = 26;   // v3 (was 25; +1 for MAGI)
+    private static final int COL_LUMP      = 32;   // v4 2026-12-24 (Q67): last in the model, shown after Medical
+    private static final int GK_COL_LUMP   = 24;   // v4 2026-12-24 (Q67): the same on the Guyton-Klinger table
 
     // v3 2026-12-06 (Q61): the Conv Tax cell warning, shown only when the settings let a
     // conversion pass an IRMAA cliff. A red frame (a one-cell table on a red ground: Swing's
@@ -660,6 +662,13 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
         // Deliberately nothing else: a protected column keeps whatever it was set to.
     }
     private String[] proColNames;                      // model-index -> header text
+    // v4 2026-12-24 (Q67): Planned Lump Expenses card -- the list, sorted by year, and its text.
+    // proLumpCol: the run on screen has a lump, so the Lump spend columns show.
+    private transient List<LumpSpend> lumpList = new ArrayList<>();
+    private JLabel      lblLumpSummary;
+    private JButton     btnEditLumps;
+    private boolean     proLumpCol = false;
+    private TableColumn gkLumpColumn;
     private ProChartPanel     chartPanel;
     private JComboBox<String> cmbChartType;
     private JTextArea         txaSummary;
@@ -1967,6 +1976,8 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
         spSimStartYear.addChangeListener(e -> updateSpendingCardTitle());
         inner.add(spendCard);
         inner.add(Box.createVerticalStrut(4));
+        inner.add(buildLumpCard());   // v4 2026-12-24 (Q67)
+        inner.add(Box.createVerticalStrut(4));
 
         // == Tax engine + Roth conversion (v3) =============================
         chkComputedTax = new JCheckBox("Use computed tax engine", true);
@@ -2924,7 +2935,8 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                 "Portfolio Chg",                                            // 22
                 "IRMAA", "MAGI", "Roth Conv", "Conv Tax",                  // 23 24 25 26 (24 MAGI v7)
                 "Trad Bal", "Roth Bal", "Cash reserve (total)",               // 27 28 29 (v6)
-                "Spend mult", "SS bridge"                                 // 30 31 (v6)
+                "Spend mult", "SS bridge",                                // 30 31 (v6)
+                "Lump spend"                                              // 32 (COL_LUMP, Q67)
         };
         proColNames = cols.clone();   // v9: model-index -> header text for the picker
         tblProModel = new DefaultTableModel(cols, 0) {
@@ -3115,8 +3127,11 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                         // v1 2026-10-29 (TU1): a final-years top-up is added last, so the
                         // planned draw is shown before it and the arithmetic still ties.
                         String topUpLines = "", topUpNote = "";
+                        // v4 2026-12-24 (Q67): a planned lump expense and the tax on its withdrawal.
+                        if (er.lumpDraw > 0) topUpLines = "&nbsp;&nbsp;+ lump spend and its tax:&nbsp;"
+                                + CURRENCY.format(Math.round(er.lumpDraw / d)) + "<br>";
                         if (er.topUp > 0) {
-                            topUpLines = "&nbsp;&nbsp;= planned draw:&nbsp;&nbsp;&nbsp;"
+                            topUpLines += "&nbsp;&nbsp;= planned draw:&nbsp;&nbsp;&nbsp;"
                                     + CURRENCY.format(Math.round((er.wdActual - er.topUp) / d)) + "<br>"
                                     + "&nbsp;&nbsp;+ final-years top-up: "
                                     + CURRENCY.format(Math.round(er.topUp / d)) + "<br>";
@@ -3156,19 +3171,26 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                             return String.format(
                                     "<html><b>Actual wd -- NO-GO years</b><br>"
                                             + "Both elevated tiers have ended -- multiplier = 1.000.<br>"
-                                            + (er.ssBridge > 0 || er.topUp > 0
+                                            + (er.ssBridge > 0 || er.topUp > 0 || er.lumpDraw > 0
                                             ? "Pro PoS withdrawal (%s)"
                                             + (er.ssBridge > 0 ? " + SS bridge "
                                             + CURRENCY.format(Math.round(er.ssBridge / d)) : "")
+                                            + (er.lumpDraw > 0 ? "<br>+ lump spend and its tax "   // Q67
+                                            + CURRENCY.format(Math.round(er.lumpDraw / d)) : "")
                                             + (er.topUp > 0 ? "<br>+ final-years top-up "
-                                            + CURRENCY.format(Math.round(er.topUp / d))
-                                            + " = Actual wd " + wdStr : "") + ".<br><br>"
+                                            + CURRENCY.format(Math.round(er.topUp / d)) : "")
+                                            + (er.topUp > 0 || er.lumpDraw > 0 ? " = Actual wd " + wdStr : "")
+                                            + ".<br><br>"
                                             : "Actual wd = Pro PoS withdrawal (%s).<br><br>")
                                             + "Go-go ran %d year(s), slow-go %d year(s)."
                                             + topUpNote + "</html>",
                                     posWdStr, lastResults.inp.goGoDuration,
                                     lastResults.inp.slowGoDuration);
                         }
+                    }
+                    case COL_LUMP -> {   // v4 2026-12-24 (Q67)
+                        return lumpCellTip(er.calYear, er.inflFactor, er.lumpNet, er.lumpDraw, er.lumpTax,
+                                er.lumpRmd, er.lumpUnpaid, er.mmDraw, false);
                     }
                     case 17 -> {
                         // Infl factor -- show what it means for this row's dollars
@@ -3210,9 +3232,12 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                     case 14 -> {
                         double d = showRealDollars ? er.inflFactor : 1.0;
                         return String.format(
-                                "<html><b>Total spend = Living Exp + Medical + Tax</b><br>"
+                                "<html><b>Total spend = Living Exp + Medical" + (er.lumpNet > 0 ? " + Lump spend" : "")   // Q67
+                                        + " + Tax</b><br>"
                                         + "&nbsp;&nbsp;Living Exp:&nbsp;%s<br>"
                                         + "&nbsp;&nbsp;Medical:&nbsp;&nbsp;&nbsp;&nbsp;%s<br>"
+                                        + (er.lumpNet > 0 ? "&nbsp;&nbsp;Lump spend:&nbsp;"
+                                        + CURRENCY.format(Math.round(er.lumpNet / d)) + "<br>" : "")
                                         + "&nbsp;&nbsp;Tax (est):&nbsp;&nbsp;%s<br>"
                                         + "&nbsp;&nbsp;= Total spend:&nbsp;<b>%s</b></html>",
                                 CURRENCY.format(Math.round(er.living / d)),
@@ -3305,14 +3330,22 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                         return null;
                     }
                     case COL_ROTH_MM -> {
-                        if (er.rmdOverage <= 0) return null;
                         // v1 2026-10-23 (Q10): in the table's dollars (it printed nominal).
                         double d = showRealDollars ? er.inflFactor : 1.0;
+                        // v4 2026-12-24 (Q67, Bob): the RMD beyond the planned withdrawal paid a lump first.
+                        String lumpFirst = er.lumpRmd <= 0 ? "" : "<b>This year's lump was paid first:</b> "
+                                + CURRENCY.format(Math.round(er.lumpRmd / d)) + " of the RMD beyond<br>"
+                                + "the planned withdrawal went to it instead of to savings, because<br>"
+                                + "that money was already withdrawn and taxed (Assumptions 7e).";
+                        if (er.rmdOverage <= 0) return lumpFirst.isEmpty() ? null
+                                : "<html><b>-&gt; Savings (year) -- nothing left over this year</b> ("
+                                + (showRealDollars ? "today's $" : "nominal $") + ")<br>" + lumpFirst + "</html>";
                         return "<html><b>-&gt; Savings (year) -- this year's RMD overage</b> ("
                                 + (showRealDollars ? "today's $" : "nominal $") + ")<br>"
                                 + "Combined RMD (" + CURRENCY.format(Math.round(er.combRmd / d)) + ")<br>"
                                 + "exceeds this year's planned spending withdrawal.<br>"
                                 + "Overage (" + CURRENCY.format(Math.round(er.rmdOverage / d)) + ") is a <b>yearly amount</b>, not a running total.<br><br>"
+                                + (lumpFirst.isEmpty() ? "" : lumpFirst + "<br><br>")
                                 + "This overage is RETAINED as already-taxed cash -- it is pulled<br>"   // v4 2026-12-24 (Q68)
                                 + "from Traditional (its income tax is already in the Tax column) and<br>"
                                 + "added to <b>Cash reserve (total)</b>, where it accumulates. The simulation<br>"
@@ -3361,7 +3394,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                                         + "%s"   // v12: framework-state breakdown
                                         + "&nbsp;&nbsp;IRMAA surcharge:&nbsp;%s<br>"
                                         + "%s"   // v2 2026-11-02 (Q22): NIIT, when any
-                                        + "&nbsp;&nbsp;= Total living-expenses tax:&nbsp;<b>%s</b><br><br>"
+                                        + "&nbsp;&nbsp;= Total living-expenses tax:&nbsp;<b>%s</b><br>%s<br>"   // Q67: a lump's part
                                         + "%s"   // v12: dollar-basis note
                                         + "Brackets and standard deduction (MFJ + age-65) are 2026<br>"
                                         + "statutory values grown with the chained CPI, as the law<br>"
@@ -3387,6 +3420,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                                         + CURRENCY.format(Math.round(er.niit / d)) + "<br>"
                                         : "",
                                 CURRENCY.format(Math.round(er.tax / d)),
+                                lumpTaxLine(er.lumpTax, d),   // v4 2026-12-24 (Q67)
                                 dollarBasisNote(er));
                     }
                     case COL_IRMAA -> {
@@ -3618,6 +3652,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                         return String.format(
                                 "<html><b>Conversion tax -- stacked marginal (federal + state)</b><br>"
                                         + "&nbsp;&nbsp;Tax on this year's Roth conversion:&nbsp;<b>%s</b><br>"
+                                        + "%s"       // v4 2026-12-24 (Q69): its two parts, the withholding rates
                                         + "%s<br>"   // v2 2026-11-14 (Q26): who paid it
                                         + "Computed as the MARGINAL tax the conversion adds ON TOP of<br>"
                                         + "your living-expenses taxable income: tax(living + conversion)<br>"
@@ -3631,6 +3666,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                                         + "%s"   // v2 2026-11-14 (Q26): who paid it, and where it comes from
                                         + "%s</html>",   // v3 2026-12-06 (Q61): the IRMAA warning, when allowed
                                 CURRENCY.format(ctAll),
+                                convTaxSplitHtml(er, d, mmbOnCt),   // v4 2026-12-24 (Q69)
                                 mmbOnCt
                                         ? "&nbsp;&nbsp;Paid from the holding account:&nbsp;" + CURRENCY.format(ctB) + "<br>"
                                         + "&nbsp;&nbsp;Paid from the conversion:&nbsp;" + CURRENCY.format(ctAll - ctB) + "<br>"
@@ -3703,7 +3739,8 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                 90,                         // 22
                 80, 95, 90, 90,             // 23-26 (IRMAA, MAGI v7, Roth Conv, Conv Tax)
                 100, 100, 100,               // 27-29 (v6 Trad Bal, Roth Bal, Money Mkt)
-                85, 95                       // 30 31 (v6 Spend mult, SS bridge)
+                85, 95,                      // 30 31 (v6 Spend mult, SS bridge)
+                90                           // 32 Lump spend (Q67)
         };
         for (int i = 0; i < cw.length && i < tblPro.getColumnCount(); i++)
             tblPro.getColumnModel().getColumn(i).setPreferredWidth(cw[i]);
@@ -3732,6 +3769,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                             + "is added AFTER the multiplier, so in bridge years Actual wd is<br>"
                             + "more than multiplier x Pro PoS wd.<br>"
                             + "After go-go years: Actual wd = Pro PoS wd (multiplier = 1.0).<br>"
+                            + lumpWdLine()   // v4 2026-12-24 (Q67)
                             + "In the last 5 plan years it also includes any <b>final-years top-up</b>:<br>"
                             + "the extra draw that brings a negative Surplus/gap to $0.<br>"   // v1 2026-10-29 (TU1)
                             + "RMD overage above this goes into the savings account, not spent.</html>";
@@ -3748,10 +3786,12 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                             + "= your base Living Expense input, inflated by the median cumulative<br>"
                             + "inflation factor for that year (stochastic 50th-percentile path).<br>"
                             + "Hover a cell to see the base input and the inflation factor applied.</html>";
-                    case 14 -> "<html><b>Total spend -- committed budget (fed by Living Exp + Medical + Tax)</b><br>"
-                            + "= Living Exp + Medical + Tax (est).<br>"
+                    case 14 -> "<html><b>Total spend -- committed budget (fed by Living Exp + Medical" + plusLump()   // Q67
+                            + " + Tax)</b><br>"
+                            + "= Living Exp + Medical" + plusLump() + " + Tax (est).<br>"
                             + "This is your fixed yearly commitment. Hover a cell to see the<br>"
-                            + "three source values that add up to that year's total.</html>";
+                            + (proLumpCol ? "" : "three ") + "source values that add up to that year's total.</html>";
+                    case COL_LUMP -> LUMP_HEADER_TIP;   // v4 2026-12-24 (Q67)
                     case 15 -> "<html><b>Total income -- money available (fed by Actual wd + Fixed Inc)</b><br>"
                             + "= Actual wd (portfolio draw) + Fixed Inc (guaranteed income).<br>"
                             + "In the last 5 plan years, once the portfolio is empty, it also<br>"
@@ -3759,7 +3799,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                             + "This is the full pool available this year. Hover a cell to see the<br>"
                             + "source values that add up to that year's total.</html>";
                     case 16 -> "<html><b>Surplus / gap -- Total income minus Total spend</b><br>"
-                            + "= (Guaranteed income + Actual wd) - (Living + Medical + Tax).<br><br>"
+                            + "= (Guaranteed income + Actual wd) - (Living + Medical" + plusLump() + " + Tax).<br><br>"   // Q67
                             + "This is <b>discretionary money -- already withdrawn, already taxed</b>.<br>"
                             + "It is not slack to ignore:<br>"
                             + "&nbsp;&nbsp;* <b>Go-go years:</b> this IS the travel budget. The go-go multiplier<br>"
@@ -4152,14 +4192,15 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
         // Add back, in model order, every column that is not engine-hidden and not
         // user-hidden. Stamp each TableColumn's identifier with its model index so
         // width preservation and future rebuilds stay correct.
-        int modelCount = tblProModel.getColumnCount();
-        for (int mi = 0; mi < modelCount; mi++) {
+        // v4 2026-12-24 (Q67): Lump spend is the last model column but shows after Medical.
+        for (int mi : proColumnOrder()) {
             if (mi == PRO_RATE_DRIFT_COL) continue;      // engine-hidden, always
             if (proHiddenCols.contains(mi)) continue;    // user-hidden
             javax.swing.table.TableColumn tc = new javax.swing.table.TableColumn(mi);
             tc.setIdentifier(Integer.valueOf(mi));
             tc.setHeaderValue(tblProModel.getColumnName(mi));
             Integer w = widthByModel.get(mi);
+            if (w == null && mi == COL_LUMP) w = 90;   // Q67: it was not in the view to keep a width
             if (w != null && w > 0) tc.setPreferredWidth(w);
             cm.addColumn(tc);
         }
@@ -4195,7 +4236,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
         g.gridx = 2; grid.add(boldLabel("Protect"), g);
 
         int row = 1;
-        for (int mi = 0; mi < n; mi++) {
+        for (int mi : proColumnOrder()) {   // Q67: Lump spend is offered only while it applies
             if (mi == PRO_RATE_DRIFT_COL) continue;   // never offered
             final int idx = mi;
 
@@ -4256,8 +4297,9 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
         if (res != javax.swing.JOptionPane.OK_OPTION) return;
 
         // Commit picker state to the model-index sets.
-        proHiddenCols.clear();
-        proProtectedCols.clear();
+        // v4 2026-12-24 (Q67): a column not offered keeps its saved choice (Lump spend, without a lump).
+        proHiddenCols.removeIf(mi -> showBox[mi] != null);
+        proProtectedCols.removeIf(mi -> showBox[mi] != null);
         for (int mi = 0; mi < n; mi++) {
             if (showBox[mi] == null) continue;             // skipped (Rate drift)
             if (protectBox[mi].isSelected()) proProtectedCols.add(mi);
@@ -4599,7 +4641,78 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                 + "and the heirs. Read <i>Saves</i> or <i>Costs</i> together with the survivor-years and plan-end "
                 + "Traditional figures, never on its own.</p>"
                 + "<div style='text-align:right; margin:6px 0 12px 0;'><a href='#toc' style='color:#5566aa; text-decoration:none; font-size:11px;'>&uarr; back to top</a></div>"
+                + assumptions7eLumps()   // v4 2026-12-24 (Q67)
                 ;
+    }
+
+    /** v4 2026-12-24 (Q70, Finding 15): Assumptions section 11 -- the batch from a terminal. It needs
+     *  a screen: Java settles that when this window class loads, before main() can say otherwise. */
+    private static String assumptions11Terminal() {
+        return "<p><b>From a terminal.</b> The same jar can run the batch by itself: "
+                + "<tt>java -jar " + appJarBase() + ".jar --batch scenario.ilscen</tt>. The program's window opens "
+                + "while the batch runs, progress prints in the terminal, and the program closes when the batch is "
+                + "done. It needs a desktop session: with no screen, such as a plain SSH login, it stops with a "
+                + "HeadlessException. One codebase and one engine &mdash; deliberately not a second application, "
+                + "because a second copy of the engine would drift from this one, which is the failure mode the "
+                + "zero-diff gate exists to prevent.</p>";
+    }
+
+    /** v4 2026-12-24 (Q67): the last of section 13's warnings. */
+    private static String assumptions13LumpNote() {
+        return "; a planned lump expense in a year before withdrawals start or after the plan's last year (it "
+                + "is left out)";
+    }
+
+    /** v4 2026-12-24 (Q67): the Contents entries of sections 7d and 7e. */
+    private static String assumptionsToc7d7e() {
+        return "<li><a href='#sec7d' style='color:#264653; text-decoration:none;'>7d. Roth conversion tax effect &mdash; what it measures</a></li>"
+                + "<li><a href='#sec7e' style='color:#264653; text-decoration:none;'>7e. Planned lump expenses &mdash; paid from the portfolio; the savings account by hand</a></li>";
+    }
+
+    /** v4 2026-12-24 (Q67): Assumptions section 7e -- planned lump expenses. Generic numbers only. */
+    private static String assumptions7eLumps() {
+        return ""
+                + "<h3 style='color:#2a5d34;'><a name='sec7e'></a>7e. Planned lump expenses &mdash; paid from the portfolio; the savings account by hand (since 2026-12-24)</h3>"
+                + "<p>Planned lump expenses (Planned Lump Expenses card) are one-time costs in a given year, such as a "
+                + "roof or a car. They are entered in the plan's first-year (today's) dollars, and each simulated "
+                + "lifetime grows them with its own inflation. The program pays a lump from the portfolio. It "
+                + "withdraws enough to cover the lump and the tax on that extra withdrawal, so the year's Surplus/gap "
+                + "does not change. The extra comes from Traditional first and from Roth once Traditional is empty, "
+                + "the same order as other spending. The PoS solver knows every future lump, so the withdrawals in "
+                + "earlier years are sized with them in view. Guyton-Klinger and the SS Optimizer include the lumps "
+                + "too. On the Guyton-Klinger tab a lump is left out of the withdrawal rate the rules test that year, "
+                + "but it lowers the balance, so a later cut can come sooner. The annual baseline, the Yr 10 "
+                + "withdrawal and the SS Optimizer's ranking figures leave lumps out.</p>"
+                + "<p><b>The savings account is never used for a lump automatically.</b> There is one exception. If the "
+                + "portfolio is empty and cannot pay the lump, the unpaid part is a short year like any other, and the "
+                + "last-5-years top-up and <i>These savings can cover short years before the last 5</i> treat it as "
+                + "one. The savings account is set aside for sequence-of-returns risk (section 7). Whether to spend "
+                + "some of it on a lump is a decision to make when the lump is due, with the real balances in hand. "
+                + "Section 7b applies the same rule to Roth conversion tax. To use it, at the annual run for the year "
+                + "the lump falls in, lower the Savings account balance (Account Balances card) by the part you will "
+                + "take from it, and lower the lump by the same amount. Example (made-up numbers): a $25,000 lump next "
+                + "year, $10,000 of it from savings. Enter the Savings account as $40,000 instead of $50,000, and the "
+                + "lump as $15,000. Do not lower the savings balance early for a lump several years away. The balance "
+                + "is today's, so the money would leave the plan now rather than in the lump's year. With <i>These "
+                + "savings can cover short years before the last 5</i> checked, it would also stop covering short "
+                + "years in between.</p>"
+                + "<p><b>Why this is not automatic.</b> A rule such as &quot;use savings down to $X, then the "
+                + "portfolio&quot; would have to decide how much savings is left on each simulated lifetime after that "
+                + "lifetime's earlier short years. It would also spend the reserve without your decision.</p>"
+                + "<p><b>An RMD larger than the planned withdrawal pays the lump first.</b> In some years the required "
+                + "distribution is larger than the withdrawal the plan calls for, and the extra normally goes to the "
+                + "savings account. In a lump year that extra pays for the lump first, because it is already withdrawn "
+                + "and taxed; only what is left goes to savings. The savings already there are not touched. Example "
+                + "(made-up numbers): a planned withdrawal of $30,000, an RMD of $42,000 and a $20,000 lump. The $12,000 "
+                + "of extra RMD goes to the lump and adds no tax. The other $8,000, plus the tax on it, is a further "
+                + "withdrawal, and nothing goes to savings that year. Without the lump, savings would have received the "
+                + "$12,000. The Lump spend and -&gt; Savings (year) tooltips show the amount in the years it happens.</p>"
+                + "<p><b>Taxes and IRMAA.</b> A lump drawn from Traditional is ordinary income. In a Roth conversion "
+                + "year it uses up the conversion room first, so the conversion shrinks by about the same amount at "
+                + "about the same tax rate. A lump larger than that year's conversion raises MAGI above the fill target "
+                + "and can cross an IRMAA threshold; the surcharge then appears two years later (section 6). Spreading "
+                + "a large lump over two years, or paying part of it from savings, avoids that.</p>"
+                + "<div style='text-align:right; margin:6px 0 12px 0;'><a href='#toc' style='color:#5566aa; text-decoration:none; font-size:11px;'>&uarr; back to top</a></div>";
     }
 
     /** v2 2026-11-15 (Q32): Assumptions section 15 -- Bob's planning-philosophy paragraph
@@ -4759,7 +4872,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                 + "<li><a href='#sec7a' style='color:#264653; text-decoration:none;'>7a. Spending curve &mdash; go-go, slow-go, no-go</a></li>"
                 + "<li><a href='#sec7b' style='color:#264653; text-decoration:none;'>7b. Who pays the Roth conversion tax</a></li>"   // v2 2026-11-02 (Q23)
                 + "<li><a href='#sec7c' style='color:#264653; text-decoration:none;'>7c. A sale of taxable shares this year</a></li>"   // v2 2026-11-02 (Q22)
-                + "<li><a href='#sec7d' style='color:#264653; text-decoration:none;'>7d. Roth conversion tax effect &mdash; what it measures</a></li>"   // v2 2026-11-14 (Q31)
+                + assumptionsToc7d7e()   // v2 2026-11-14 (Q31); Q67: a call, so html stays under the constant limit
                 + "<li><a href='#sec8' style='color:#264653; text-decoration:none;'>8. Why PoS is the primary method &mdash; the withdrawal-rate flaw</a></li>"
                 + "<li><a href='#sec9' style='color:#264653; text-decoration:none;'>9. RMDs, additional stress inputs, and deliberately omitted features</a></li>"   // v4 2026-12-24 (Q68)
                 + "<li><a href='#sec10' style='color:#264653; text-decoration:none;'>10. Caveats</a></li>"
@@ -6438,10 +6551,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                 + "does not feed the \"~N simulations\" counter &mdash; otherwise that readout would jump "
                 + "around for hours while a batch ran behind it. The Pro PoS tab behaves exactly as it did "
                 + "before this change.</p>"
-                + "<p><b>Headless.</b> The same jar runs the batch with no GUI: "
-                + "<tt>java -jar " + appJarBase() + ".jar --batch scenario.properties</tt>. One codebase and one engine "
-                + "&mdash; deliberately not a second application, because a second copy of the engine would "
-                + "drift from this one, which is the failure mode the zero-diff gate exists to prevent.</p>"
+                + assumptions11Terminal()   // v4 2026-12-24 (Q70): was "Headless", "with no GUI"
                 + "<p><b>Scan granularity.</b> Year, half-year, quarterly or monthly steps from the later of "
                 + "today and each person's first month at 62 (the month after the 62nd-birthday month; since "
                 + "2026-10-16 -- it started at today, which scored dates SSA would not allow for anyone under "
@@ -6590,7 +6700,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                 + "slow-go years longer than the drawing years; a guaranteed-income stream that pays nothing "
                 + "during the plan (it ended before the simulation start year, or starts after the plan's last "
                 + "year); a return spread wide enough that years worse than &minus;100% are drawn more often than "
-                + "1 in 10,000 (each counts as a total loss).</p>"
+                + "1 in 10,000 (each counts as a total loss)" + assumptions13LumpNote() + ".</p>"
                 + "<p><b>Defined meanings</b> (allowed, explained in the input tooltips): a withdrawal start "
                 + "year before the simulation start means withdrawals are already under way (full from year 1); "
                 + "an SS start before the simulation start means benefits are already being received (full "
@@ -7926,7 +8036,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
      *
      * Swing components must not be read off the event thread, so the snapshot is
      * taken here and the batch never touches a control again. It is also what lets
-     * the headless path reuse the identical code with no GUI running.
+     * the --batch path (a terminal run) reuse the identical code.
      */
     private static final class BatchCfg {
         SimInputs base;
@@ -8637,6 +8747,12 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                 // join only when not the default (0 / off), so existing batch files keep theirs.
                 if (n.equals("mmbPrior") && Integer.valueOf(0).equals(f.get(in))) continue;
                 if (n.equals("mmbPaysConvTax") && Boolean.FALSE.equals(f.get(in))) continue;
+                // v4 2026-12-24 (Q67): the lump expenses join as year=amount, and only when one
+                // counts, so plans without lumps keep their fingerprints and saved rows.
+                if (n.equals("lumps")) {
+                    if (in.hasLumps()) sb.append("lumps=").append(in.lumpKey()).append(';');
+                    continue;
+                }
                 sb.append(n).append('=').append(f.get(in)).append(';');
             }
         } catch (Exception ex) { return "nofp"; }
@@ -8995,7 +9111,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
         // that are not discretionary -- tax and medical -- so it is the money the
         // household actually has to live on:
         //
-        //     spendable = totalIncome - tax - medical
+        //     spendable = totalIncome - tax - medical (- a planned lump expense, Q67)
         //
         // Tracked separately for the two phases the death event splits the horizon
         // into, and reduced to the WORST year of each, matching every other floor in
@@ -9042,7 +9158,8 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                 // v11 2026-09-27: this year's spendable income, deflated with the same factor
                 // every other figure on the row uses, so the whole table is in one
                 // unit and follows the Real/Nominal toggle.
-                double spendable = (row.totalIncome - row.tax - row.medical) / d;
+                // v4 2026-12-24 (Q67): a planned lump is a bill, not spendable income.
+                double spendable = (row.totalIncome - row.tax - row.medical - row.lumpNet) / d;
                 if (row.survivorYear) { survYears++; minSurvSpend = Math.min(minSurvSpend, spendable); }
                 else                  { coupYears++; minCoupSpend = Math.min(minCoupSpend, spendable); }
 
@@ -9109,7 +9226,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                 // fingerprint. Summing nominal dollars also silently overweights the later
                 // years of the window, which is the opposite of what the measure is for.
                 double d = (row.inflFactor > 0) ? row.inflFactor : 1.0;
-                sum += row.wdActual / d;
+                sum += (row.wdActual - row.lumpDraw) / d;   // v4 2026-12-24 (Q67): less a lump's withdrawal
             }
             r.finalYearsDraw = sum;
             EnhRow lastRow = pr.medianRows.get(n - 1);
@@ -9847,7 +9964,9 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
             for (java.lang.reflect.Field f : fields) {
                 if (java.lang.reflect.Modifier.isStatic(f.getModifiers()) || f.getName().equals("inflDrawMean")) continue;
                 f.setAccessible(true);
-                sb.append(f.getName()).append('=').append(f.get(in)).append(';');
+                // v4 2026-12-24 (Q67): the lumps by year and amount; a new description is not a new plan.
+                sb.append(f.getName()).append('=')
+                        .append(f.getName().equals("lumps") ? in.lumpKey() : f.get(in)).append(';');
             }
         } catch (Exception ex) { return "nosig"; }
         return sb.append(solvePaths).append(';').append(fanPaths).append(';').append(binIters)
@@ -11141,7 +11260,8 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                     continue;
                 }
                 java.io.File f = new java.io.File(DIR_EXPORTS, ts + "_" + scen + part[1] + ".csv");
-                writeTableCsv(m, f);
+                // v4 2026-12-24 (Q67): no Lump spend column in the files of a run without a lump.
+                writeTableCsv(m, f, proLumpCol ? -1 : m == tblProModel ? COL_LUMP : m == tblGkModel ? GK_COL_LUMP : -1);
                 txt.append("Table: ").append(f.getName()).append(" (").append(m.getRowCount()).append(" rows)\n");
                 written.append("\n  ").append(f.getName());
             }
@@ -11162,16 +11282,19 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
         sb.append("\n==================== ").append(name).append(" ====================\n");
     }
 
-    /** v1 2026-10-18 (EX): a table as CSV -- column names, then one line per row. */
-    static void writeTableCsv(javax.swing.table.TableModel m, java.io.File f) throws java.io.IOException {
+    /** v1 2026-10-18 (EX): a table as CSV -- column names, then one line per row. v4 2026-12-24
+     *  (Q67): `skipCol` is a column to leave out, -1 for none. */
+    static void writeTableCsv(javax.swing.table.TableModel m, java.io.File f, int skipCol) throws java.io.IOException {
         StringBuilder sb = new StringBuilder();
         for (int c = 0; c < m.getColumnCount(); c++) {
+            if (c == skipCol) continue;
             if (c > 0) sb.append(',');
             sb.append(csvQuote(exPlainText(m.getColumnName(c)).replace('\n', ' ')));
         }
         sb.append('\n');
         for (int r = 0; r < m.getRowCount(); r++) {
             for (int c = 0; c < m.getColumnCount(); c++) {
+                if (c == skipCol) continue;
                 if (c > 0) sb.append(',');
                 sb.append(csvCell(m.getValueAt(r, c)));
             }
@@ -11407,6 +11530,16 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
         props.setProperty("spending.medInflation",  String.valueOf(dv(spMedInflation)));
         props.setProperty("spending.baseTax",       String.valueOf(iv(spBaseTax)));
         props.setProperty("spending.taxInflation",  String.valueOf(dv(spTaxInflation)));
+        // v4 2026-12-24 (Q67): the planned lump expenses; no keys when the list is empty.
+        if (!lumpList.isEmpty()) props.setProperty("lump.count", String.valueOf(lumpList.size()));
+        for (int k = 0; k < lumpList.size(); k++) {
+            LumpSpend l = lumpList.get(k);
+            String p = "lump." + (k + 1) + ".";
+            props.setProperty(p + "use",    String.valueOf(l.use()));
+            props.setProperty(p + "year",   String.valueOf(l.year()));
+            props.setProperty(p + "amount", String.valueOf(l.amount()));
+            props.setProperty(p + "desc",   l.desc());
+        }
         props.setProperty("tax.computed",           String.valueOf(chkComputedTax.isSelected()));
         props.setProperty("tax.convEnabled",        String.valueOf(chkConvEnabled.isSelected()));  // v12
         props.setProperty("tax.convFillMode",       String.valueOf(tglConvMode.isSelected()));
@@ -11646,6 +11779,18 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
         setSpinnerD(spMedInflation,       props, "spending.medInflation",  warnings);
         setSpinnerI(spBaseTax,            props, "spending.baseTax",       warnings);
         setSpinnerD(spTaxInflation,       props, "spending.taxInflation",  warnings);
+        // v4 2026-12-24 (Q67): older files have no lump keys and load with an empty list.
+        List<LumpSpend> loadedLumps = new ArrayList<>();
+        for (int k = 1; k <= Math.max(0, lumpNumber(props.getProperty("lump.count"))); k++) {
+            String p = "lump." + k + ".";
+            long yr = lumpNumber(props.getProperty(p + "year")), amt = lumpNumber(props.getProperty(p + "amount"));
+            if (yr < 1000 || yr > 9999 || amt < 1 || amt > 10_000_000) { warnings.add(p + "year/amount"); continue; }
+            loadedLumps.add(new LumpSpend(Boolean.parseBoolean(props.getProperty(p + "use", "true")),
+                    (int) yr, (int) amt, props.getProperty(p + "desc", "")));
+        }
+        loadedLumps.sort(java.util.Comparator.comparingInt(LumpSpend::year));
+        lumpList = loadedLumps;
+        refreshLumpSummary();
         if (props.getProperty("tax.computed") != null)
             chkComputedTax.setSelected(Boolean.parseBoolean(props.getProperty("tax.computed")));
         // v12: absent in older files -> checked, which is how they always behaved.
@@ -12228,6 +12373,18 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                 warn.add("The " + card[k] + " card's stream starts in " + s.startYear() + ", after the plan's "
                         + "last year (" + lastYear + "), so it pays nothing.");
         }
+        // v4 2026-12-24 (Q67): a ticked lump expense in a year the plan does not draw. One from
+        // before the plan's first year is simply past, and gets no note.
+        for (LumpSpend l : inp.lumps) {
+            if (!l.use() || l.year() < inp.baseYear) continue;
+            String name = "Planned lump expense" + (l.desc().isEmpty() ? "" : " \"" + l.desc() + "\"")
+                    + " (" + l.year() + ") is ";
+            if (l.year() < inp.withdrawStartYear)
+                warn.add(name + "before withdrawals start (" + inp.withdrawStartYear + "), so it is left out: "
+                        + "costs before then are paid from outside the portfolio.");
+            else if (l.year() > lastYear)
+                warn.add(name + "after the plan's last year (" + lastYear + "), so it is left out.");
+        }
         java.util.List<java.util.List<String>> out = new java.util.ArrayList<>();
         out.add(err); out.add(warn);
         return out;
@@ -12447,6 +12604,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
         i.mmPrior        = iv(spMmPrior);
         i.saleProceeds   = iv(spSaleProceeds);   // v2 2026-11-02 (Q22)
         i.saleBasis      = iv(spSaleBasis);
+        i.lumps          = List.copyOf(lumpList);   // v4 2026-12-24 (Q67)
         i.mmbPrior       = iv(spMmbPrior);        // v2 2026-11-14 (Q26)
         i.mmbPaysConvTax = chkMmbPaysConvTax.isSelected();
         i.manPlanAge     = iv(spManPlanAge);
@@ -12613,6 +12771,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
         // v6: one bridge schedule shared by the fan paths, the solver and the
         // display, so the extra drawdown is identical in all three.
         double[] ssBridge = buildSsBridgeSchedule(inp);
+        final double[] lumpSchedule = buildLumpSchedule(inp, ssBridge);   // v4 2026-12-24 (Q67): for the solver
         // v1 2026-10-25 (Q15): the one value the paths would otherwise compute and
         // store on the shared inputs (a lazily cached constant). Computing it here,
         // before any thread starts, leaves the paths reading inputs only.
@@ -12687,7 +12846,8 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                     wd = solveWithdrawalPro((int) b, calYear, inp.horizon - y,
                             inp, p * 1000L + y * 37 + seed,
                             Math.max(20, solvePaths / 8), Math.min(binIters, 10), y - startY,   // v1 2026-10-17 (SG1)
-                            java.util.Arrays.copyOfRange(ssBridge, y, ssBridge.length));
+                            java.util.Arrays.copyOfRange(ssBridge, y, ssBridge.length),
+                            lumpsFrom(lumpSchedule, y, res.fanInflFactors[p][y]));   // Q67
                 }
                 double mult   = spendMultFor(inp, y, startY);   // v6
                 // v1 2026-10-12: prorate the first drawing year by the withdrawal
@@ -12724,6 +12884,33 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                 final double unfunded = drawing
                         ? Math.max(0, wdWithBridge - (Math.max(0, trad) + Math.max(0, roth))) : 0;
                 wdWithBridge -= unfunded;
+                // v4 2026-12-24 (Q67): a planned lump expense is an extra withdrawal on top, sized with
+                // this path's own tax so that it pays for the lump and for the tax it causes: the
+                // year's gap stays what it was without the lump. Traditional first, then Roth. What an
+                // emptied portfolio cannot pay is left in the gap. lumpTrad is the part of the
+                // Traditional draw the lump added (none while the RMD covers it).
+                final double lumpNet = drawing ? inp.lumpAt(calYear) * res.fanInflFactors[p][y] : 0;
+                double lumpDraw = 0, lumpTradX = 0;
+                boolean lumpEmptied = false;
+                if (lumpNet > 0) {
+                    final double base = wdWithBridge, tr0 = Math.max(0, trad), mmI = mmIntPath;
+                    final double cap = Math.max(base, tr0 + Math.max(0, roth));
+                    final double tradBase = Math.max(rmd, Math.min(base, tr0));
+                    java.util.function.DoubleUnaryOperator gapAt = d -> {
+                        double tradD = Math.max(rmd, Math.min(d, tr0));
+                        return fanYearGap(inp, yy, calYear, manAge, womanAge, true, startPror,
+                                res.fanInflFactors[p], pManStartInfl, pWomanStartInfl, pMagi, tradD,
+                                wdActual, ssBridge[yy], d - base - unfunded, mmI, 0, Double.MAX_VALUE,
+                                tradD - tradBase, lumpNet)[0];
+                    };
+                    final double without = gapAt.applyAsDouble(base) - lumpNet;
+                    double[] t = topUp(base, cap, 0, d -> gapAt.applyAsDouble(d) - without);
+                    wdWithBridge = t[0];
+                    lumpDraw     = t[0] - base;
+                    lumpTradX    = Math.max(rmd, Math.min(t[0], tr0)) - tradBase;
+                    lumpEmptied  = t[0] >= cap;
+                }
+                final double lumpX = lumpDraw, lumpTrad = lumpTradX;
                 // v1 2026-10-29 (TU1): in the final years, draw what brings the year's
                 // gap to $0 -- the extra comes out Traditional first (the gap function
                 // taxes it), then Roth -- and take any gap the emptied portfolio leaves
@@ -12738,8 +12925,9 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                             manAge, womanAge, true, startPror, res.fanInflFactors[p],
                             pManStartInfl, pWomanStartInfl, pMagi,
                             Math.max(rmd, Math.min(d, tr0)), wdActual, ssBridge[yy],
-                            d - base - unfunded,   // v2 2026-10-30 (Q19): income = the draw paid
-                            mmI, 0, Double.MAX_VALUE)[0]);   // Q25b: never the sale year
+                            d - base + lumpX - unfunded,   // v2 2026-10-30 (Q19): income = the draw paid; Q67
+                            mmI, 0, Double.MAX_VALUE,   // Q25b: never the sale year
+                            lumpTrad, lumpNet)[0]);
                     topUpX  = t[0] - base;
                     mmDrawX = t[1];
                     mmDrawB = Math.max(0, mmDrawX - Math.max(0, mmPath));   // Q26: the regular pool first
@@ -12773,7 +12961,8 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                 // v2 2026-10-30 (Q19): a capped draw took the whole portfolio -- leave
                 // exactly $0, not a rounding remnant (found in testing: 135 of 600
                 // paths kept ~1e-11 and read as not run out until the top-up window).
-                if (unfunded > 0) { trad = 0; roth = 0; }
+                // v4 2026-12-24 (Q67): so did a lump the portfolio could not fully pay.
+                if (unfunded > 0 || lumpEmptied) { trad = 0; roth = 0; }
 
                 // --- growth on what REMAINS INVESTED after the January draw;
                 //     b is DERIVED as the sum, so trad + roth == b exactly. ---
@@ -12829,9 +13018,10 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                     double[] yg = fanYearGap(inp, y, calYear, manAge, womanAge, drawing,
                             startPror, res.fanInflFactors[p], pManStartInfl, pWomanStartInfl,
                             pMagi, tradDraw, wdActual, ssBridge[y],
-                            topUpX - unfunded,   // v2 2026-10-30 (Q19): income = the draw paid
+                            topUpX + lumpX - unfunded,   // v2 2026-10-30 (Q19): income = the draw paid; Q67
                             mmIntPath, fpConv[p][y],
-                            trad + fpConv[p][y]);   // v2 2026-11-02 (Q25b): Traditional before the conversion
+                            trad + fpConv[p][y],   // v2 2026-11-02 (Q25b): Traditional before the conversion
+                            lumpTrad, lumpNet);    // v4 2026-12-24 (Q67)
                     if (!Double.isNaN(yg[1])) pMagi[y] = yg[1];
                     // v2 2026-11-01 (Q21): before the top-up window, with "Money Mkt covers
                     // short years before the last 5" on, this path's Money Mkt pays the gap
@@ -12955,7 +13145,8 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
             wdByYear[y] = drawing && medBalByYear[y] > 0
                     ? solveWithdrawalPro(medBalByYear[y], calYear, inp.horizon - y,
                     inp, 999L + y * 37 + seed, solvePaths, binIters, y - startY,   // v1 2026-10-17 (SG1)
-                    java.util.Arrays.copyOfRange(ssBridge, y, ssBridge.length))
+                    java.util.Arrays.copyOfRange(ssBridge, y, ssBridge.length),
+                    lumpsFrom(lumpSchedule, y, medInfl[y]))   // v4 2026-12-24 (Q67)
                     : 0;
         });
 
@@ -13131,6 +13322,31 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                 bridgeThisYear -= Math.min(bridgeThisYear, unfundedTbl);
                 wdActual       -= unfundedTbl;
             }
+            // v4 2026-12-24 (Q67): the planned lump expense, as the fan paths pay it. The draw is
+            // rounded to the dollar. An RMD larger than the planned draw is already out and
+            // taxed, so its extra pays first (lumpRmd) and less of it goes to savings below.
+            final double lumpNet = drawing ? inp.lumpAt(calYear) * inflFactor : 0;
+            int lumpDrawTbl = 0, lumpRmdTbl = 0;
+            double lumpUnpaid = 0, lumpTradTbl = 0, lumpTaxTbl = 0;
+            if (lumpNet > 0) {
+                final int yy = y, base = wdActual, cap = Math.max(wdActual, medBal);
+                final double mI = mmInterest, mS = manSS, wS = womanSS, tr0 = Math.max(0, medTrad),
+                        aO = annOnly, pO = penOnly, mO = milOnly, lv = living, md = medical;
+                final double tradBase = Math.max(combRmd, Math.min(base, tr0));
+                java.util.function.DoubleUnaryOperator gapAt = w -> tableYearGap(inp, yy,
+                        calYear, manAge, womanAge, w, medTrad, combRmd, mI, mS, wS, aO, pO, mO,
+                        lv, md, inflFactor, ssInflNow, fAnn, fPen, fMil, magiHistory, startPror,
+                        Math.max(combRmd, Math.min(w, tr0)) - tradBase, lumpNet);
+                final double without = gapAt.applyAsDouble(base) - lumpNet;
+                double[] t  = topUp(base, cap, Double.MAX_VALUE, w -> gapAt.applyAsDouble(w) - without);
+                wdActual    = (int) Math.min(cap, Math.round(t[0]));
+                lumpDrawTbl = wdActual - base;
+                lumpUnpaid  = t[1];
+                lumpTaxTbl  = Math.max(0, t[0] - base - (lumpNet - lumpUnpaid));
+                lumpRmdTbl  = (int) Math.max(0, Math.min(wdActual, combRmd) - base);
+                lumpTradTbl = Math.max(combRmd, Math.min(wdActual, tr0)) - tradBase;
+            }
+            final double lumpTrad = lumpTradTbl;
             int topUpTbl = 0;
             double mmDrawTbl = 0;
             if (drawing && inTopUpWindow(inp, y)) {
@@ -13139,7 +13355,8 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                         aO = annOnly, pO = penOnly, mO = milOnly, lv = living, md = medical;
                 double[] t = topUp(wdActual, cap, mmReserveRun + mmbRun, w -> tableYearGap(inp, yy,   // Q26: both pools
                         calYear, manAge, womanAge, w, medTrad, combRmd, mI, mS, wS, aO, pO, mO,
-                        lv, md, inflFactor, ssInflNow, fAnn, fPen, fMil, magiHistory, startPror));
+                        lv, md, inflFactor, ssInflNow, fAnn, fPen, fMil, magiHistory, startPror,
+                        lumpTrad, lumpNet));   // v4 2026-12-24 (Q67)
                 int wNew  = (int) Math.min(cap, Math.ceil(t[0]));
                 topUpTbl  = wNew - wdActual;
                 wdActual  = wNew;
@@ -13168,6 +13385,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
             // ordinary (held inside an IRA). See the Assumptions & Methods tab.
             double tax; int convThisYear = 0;
             int    convTaxThisYear = 0, convNetToRoth = 0;
+            int    convTaxStateRow = 0;   // v4 2026-12-24 (Q69)
             int    magiInt = 0, taxableSSInt = 0, ordTaxInt = 0, irmaaInt = 0,
                     fedInt = 0, stateInt = 0, convCeilInt = 0;
             int    irmaaTierInt = 0, irmaaPeopleInt = 0;   // v1 2026-10-14: tooltip
@@ -13281,10 +13499,10 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                 int priorEntered = (y == 0) ? inp.priorMagi2 : (y == 1) ? inp.priorMagi1 : 0;
                 double magiTwoYrPrior = (y >= 2) ? magiHistory[y - 2]
                         : (priorEntered > 0) ? priorEntered
-                        // v2 2026-11-02 (Q25b): the sale year's stand-in leaves the sale out
-                        : (sale != TaxEngine.Sale.NONE)
-                        ? saleFreeStandIn(inp, y, calYear, manAge, womanAge, grossSS, ordinaryBeforeConv,
-                                sale, inflFactor, fsYear, Math.max(0, medTrad - tradDraw))
+                        // v2 2026-11-02 (Q25b): the sale year's stand-in leaves the sale out; Q67: a lump too
+                        : (sale != TaxEngine.Sale.NONE || lumpNet > 0)
+                        ? saleFreeStandIn(inp, y, calYear, manAge, womanAge, grossSS, ordinaryBeforeConv - lumpTrad,
+                                sale, inflFactor, fsYear, Math.max(0, medTrad - tradDraw + lumpTrad))
                         : (magiBeforeConv + conv + convSSInd);   // v12 2026-10-11
                 irmaaSrcInt = (y >= 2) ? 0 : (priorEntered > 0) ? 1 : 2;
                 // v1 2026-10-14 (S1): IRMAA thresholds are those of the PREMIUM year
@@ -13328,15 +13546,17 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                 // year's tax with the sale minus the same tax without it: federal at 0/15/20%,
                 // NIIT, state, and the knock-on effects (taxable Social Security, the senior
                 // deduction). A fresh state context, so tr's (which carries the gain) is untouched.
-                if (sale != TaxEngine.Sale.NONE
+                // v4 2026-12-24 (Q67): a planned lump expense's tax is kept whole the same way, so
+                // these figures then hold both.
+                if ((sale != TaxEngine.Sale.NONE || lumpTrad > 0)
                         && calYear == inp.withdrawStartYear && inp.withdrawStartMonth > 1) {
                     TaxEngine.TaxResult trNoSale = TaxEngine.compute(
-                            grossSS, ordinaryBeforeConv - sale.agiPart(), magiTwoYrPrior,
+                            grossSS, ordinaryBeforeConv - sale.agiPart() - lumpTrad, magiTwoYrPrior,
                             p65, womanAge >= 65, inflFactor, fedF, irmaaTF,
                             irmaaFs, irmaaPeople,
-                            fsYear, stProfile, calYear, tradDraw,
+                            fsYear, stProfile, calYear, tradDraw - lumpTrad,
                             streamsStateExempt(inp, calYear, ssInflNow, fAnn, fPen, fMil),
-                            stateCtx(inp, calYear, manAge, womanAge, manSS, womanSS, tradDraw,
+                            stateCtx(inp, calYear, manAge, womanAge, manSS, womanSS, tradDraw - lumpTrad,
                                     nonExemptTaxable(inp.pensionStream, inp, calYear, ssInflNow, fPen),
                                     nonExemptTaxable(inp.annuityStream, inp, calYear, ssInflNow, fAnn)),
                             TaxEngine.Sale.NONE, mmInterest);        // v3 2026-12-06 (Q62): NIIT on the interest alone
@@ -13416,6 +13636,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                         tr, conv, convSSInd, inflFactor, fsYear,       // v12 2026-10-11: torpedo
                         stProfile, calYear, tradDraw);
                 convTaxThisYear = (int) ctax[0];
+                convTaxStateRow = Math.min(convTaxThisYear, (int) Math.round(ctax[2]));   // v4 2026-12-24 (Q69)
                 convNetToRoth   = (int) (conv - ctax[0]);
                 // v2 2026-11-14 (Q26): with the Taxable Brokerage Account card's box on, Money
                 // Mkt from Brokerage Sales pays the tax as far as it has money, and that much
@@ -13505,7 +13726,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                 forcedIrmaaRow *= startPror;
             }
             if (!(drawing && inp.computedTax)) magiNF[y] = magiHistory[y];   // v2 2026-11-17 (Q42)
-            double totalSpend = drawing ? living + medical + tax : 0;
+            double totalSpend = drawing ? living + medical + tax + lumpNet : 0;   // Q67: + the lump, whole
             // v2 2026-11-01 (Q21): before the top-up window, with "Money Mkt covers short
             // years before the last 5" on, Money Mkt (total) pays a negative Surplus/gap
             // as far as it has money -- never the portfolio. Rounded up to the dollar, so
@@ -13543,6 +13764,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
             if (drawing && medBal > 0 && yr1Bal > 0 && goGoMult > 0) {
                 // v1 2026-10-29 (TU1): the PLANNED draw -- a final-years top-up is
                 // not a drift in the plan's rate, so it does not move the guardrail.
+                // v4 2026-12-24 (Q67): nor is a planned lump expense.
                 double curRate = (wdPlanned / goGoMult) / (double) medBal;  // base-draw rate now
                 double yr1Rate = yr1Wd / (double) yr1Bal;                   // base-draw rate at start
                 if (yr1Rate > 0) {
@@ -13584,6 +13806,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
             row.irmaaSrc      = irmaaSrcInt;      // v1 2026-10-14 (F2)
             row.conversion    = convThisYear;
             row.convTax       = convTaxThisYear;
+            row.convTaxState  = convTaxStateRow;   // v4 2026-12-24 (Q69)
             row.convNetToRoth = convNetToRoth;
             row.convSSInduced = convSSIndInt;   // v12 2026-10-11
             row.seniorDed     = seniorDedInt;      // v1 2026-10-20 (SD1)
@@ -13591,6 +13814,11 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
             row.convSeniorLost = convSeniorLostInt;
             row.convNiit       = convNiitInt;      // v3 2026-12-06 (Q62)
             row.ssBridge      = bridgeThisYear;  // v6
+            row.lumpNet       = (int) Math.round(lumpNet);   // v4 2026-12-24 (Q67)
+            row.lumpDraw      = lumpDrawTbl;
+            row.lumpUnpaid    = (int) Math.round(lumpUnpaid);
+            row.lumpTax       = lumpTaxTbl < 0.5 ? 0 : lumpDrawTbl - (row.lumpNet - row.lumpUnpaid);   // to the row's dollars
+            row.lumpRmd       = lumpRmdTbl;
             row.topUp         = topUpTbl;        // v1 2026-10-29 (TU1)
             row.mmDraw        = (int) Math.round(mmDrawTbl);
             row.mmEarly       = mmEarlyRow;      // v2 2026-11-01 (Q21)
@@ -13685,7 +13913,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
     private int solveWithdrawalPro(int balance, int fromYear, int horizon,
                                    SimInputs inp, long seed,
                                    int solvePaths, int binIters, int yearsSinceStart,
-                                   double[] bridgeFromHere) {
+                                   double[] bridgeFromHere, double[] lumpsFromHere) {
         // NOTE (v2): this solver is deliberately calendar-agnostic about income --
         // it sizes the MAXIMUM sustainable PORTFOLIO draw at the target PoS,
         // independent of which calendar year guaranteed income (SS/annuity)
@@ -13703,7 +13931,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
             double mid = (lo + hi) / 2.0;
             double rate = survivalRatePro(balance, horizon, mid,
                     inp, seed + i * 31L, solvePaths, yearsSinceStart, bridgeFromHere,
-                    firstPror);
+                    lumpsFromHere, firstPror);
             if (rate > inp.targetPoS) lo = mid; else hi = mid;
         }
         long added   = (long) binIters * solvePaths;
@@ -13778,7 +14006,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
      */
     private double survivalRatePro(int balance, int horizon, double firstYrWd,
                                    SimInputs inp, long seed, int solvePaths, int yearsSinceStart,
-                                   double[] bridgeFromHere, double firstPror) {
+                                   double[] bridgeFromHere, double[] lumpsFromHere, double firstPror) {
         int survived = 0;
         for (int i = 0; i < solvePaths; i++) {
             SeededRng rng = new SeededRng(seed * 1000L + i * 7 + 3);
@@ -13817,7 +14045,10 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                 // v1 2026-10-12: first-year proration (1.0 unless the solve starts
                 // in the withdrawal start year with a start month after January).
                 double pror  = (y == 0) ? firstPror : 1.0;
-                double spend = (b > 0) ? firstYrWd * mult * cumInflFactor * pror + bridgeY : 0;
+                // v4 2026-12-24 (Q67): a planned lump expense and its estimated tax, grown from the
+                // solve year with this trial's own inflation.
+                double lumpY = (lumpsFromHere != null) ? lumpsFromHere[y] * cumInflFactor : 0.0;
+                double spend = (b > 0) ? firstYrWd * mult * cumInflFactor * pror + bridgeY + lumpY : 0;
                 // v1 2026-10-12: the year's spending leaves at the START of the
                 // year (the January transfer); only the rest earns the return.
                 b = (b - spend) * (1 + ret);
@@ -13888,14 +14119,16 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
             Arrays.sort(endInfl);
             dEnd = endInfl[endInfl.length / 2];
         }
-        int yr10wd  = res.medianRows.size() >= 10 ? res.medianRows.get(9).wdActual : 0;
+        // v4 2026-12-24 (Q67): this figure and the annual baseline leave a lump's withdrawal out.
+        int yr10wd  = res.medianRows.size() >= 10
+                ? res.medianRows.get(9).wdActual - res.medianRows.get(9).lumpDraw : 0;
         double d10  = res.medianRows.size() >= 10 ? res.medianRows.get(9).inflFactor : 1.0;
 
         // v6: remember this run so the baseline button and comparison line work.
         // v1 2026-10-12: the FIRST DRAWING row, not row 0 -- row 0 is a pre-draw
         // year (Actual wd $0) when the simulation starts before withdrawals.
         EnhRow firstDraw = res.medianRows.stream().filter(r -> r.drawing).findFirst().orElse(null);
-        lastRunActualWd = (firstDraw != null) ? firstDraw.wdActual : yr1;
+        lastRunActualWd = (firstDraw != null) ? firstDraw.wdActual - firstDraw.lumpDraw : yr1;   // Q67
         lastRunBalance  = inp.portfolio;
         lastRunHorizon  = inp.horizon;
         lastRunGoGoMult = (inp.goGoDuration > 0) ? inp.goGoMultiplier : 1.0;
@@ -13914,6 +14147,13 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                 ? CURRENCY.format(Math.round(yr10wd / d10)) : CURRENCY.format(yr10wd)));
         lblInitRate.setText(figureHtml("Initial withdrawal rate", String.format("%.2f%%", rate)));
         refreshConvEffect();   // v2 2026-11-14 (Q29)
+
+        // v4 2026-12-24 (Q67): the Lump spend columns show only for a run that has a lump.
+        if (inp.hasLumps() != proLumpCol) {
+            proLumpCol = inp.hasLumps();
+            applyProColumnVisibility();
+            showGkLumpColumn(proLumpCol);
+        }
 
         // Populate table
         tblProModel.setRowCount(0);
@@ -13961,6 +14201,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                             / (showRealDollars && r.mmEndInfl > 0 ? r.mmEndInfl : 1.0))) : "--",   // Q30: end-of-year $
                     String.format("%.3fx", r.goGoMult),                                     // 30 Spend mult (v6)
                     r.ssBridge > 0 ? CURRENCY.format(Math.round(r.ssBridge / d)) : "--",        // 31 SS bridge (v6)
+                    r.lumpNet > 0 ? CURRENCY.format(Math.round(r.lumpNet / d)) : "--",          // 32 Lump spend (Q67)
             });
         }
 
@@ -14005,6 +14246,15 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                 ? String.format("slow-go %.2fx %d-%d", inp.slowGoMultiplier, slowStart,
                 slowStart + inp.slowGoDuration - 1) : "no slow-go")
                 + " . then 1.00x";
+        // v4 2026-12-24 (Q67): the planned lump expenses in this run, and the first year's share.
+        StringBuilder lumpLine = new StringBuilder();
+        for (LumpSpend l : inp.lumps)
+            if (inp.lumpCounts(l)) lumpLine.append(lumpLine.length() == 0
+                            ? "\n  Planned lump expenses (" + inp.baseYear + " $): " : " . ")
+                    .append(l.year()).append(' ').append(l.desc()).append(l.desc().isEmpty() ? "" : " ")
+                    .append(CURRENCY.format(l.amount()));
+        String lumpYr1 = (r1 != null && r1.lumpDraw > 0) ? "    (includes " + CURRENCY.format(r1.lumpDraw)
+                + " for this year's planned lump expense and its tax)\n" : "";
 
         String preDrawSection = "";
         if (inp.baseYear < inp.withdrawStartYear) {
@@ -14017,7 +14267,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
 
         return preDrawSection + String.format(
                 "== INCOME PoS -- FIRST WITHDRAWAL YEAR (%d) ==\n"
-                        + "  Portfolio withdrawal:  %s/yr  (%.2f%% of $%,.0f, go-go adjusted)\n"
+                        + "  Portfolio withdrawal:  %s/yr  (%.2f%% of $%,.0f, go-go adjusted)\n%s"
                         + "  Method: true stochastic median . annual re-solve on observed balance\n"
                         + "  + Guaranteed income:   %s\n"
                         + "  = Total income:        %s\n"
@@ -14045,6 +14295,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                 // v1 2026-10-12: rate on the first drawing row's balance (8b)
                 CURRENCY.format(yr1), yr1 / (double) (r1 != null ? r1.balance : inp.portfolio) * 100,
                 (double) (r1 != null ? r1.balance : inp.portfolio),
+                lumpYr1,   // v4 2026-12-24 (Q67)
                 CURRENCY.format(guar1), CURRENCY.format(inc1), CURRENCY.format(spd1),
                 sur1 >= 0 ? "SURPLUS" : "GAP", CURRENCY.format(Math.abs(sur1)),
                 CURRENCY.format(inp.manSSAmount), inp.manSSStartMonth, inp.manSSStartYear,
@@ -14068,7 +14319,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                         + CURRENCY.format(inp.womanRothIRA) + " (Spouse Roth IRA)",
                 taxLine,
                 CURRENCY.format(inp.medical), inp.medInflation * 100,
-                phaseLine,
+                phaseLine + lumpLine,   // v4 2026-12-24 (Q67)
                 inp.nomReturn * 100, inp.stdDev * 100, inp.inflation * 100, inp.inflationStdDev * 100,
                 res.actualPoS * 100, res.fanPathCount,
                 formatMoney(res.medianFinalBalance),
@@ -14409,10 +14660,89 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
         }
     }
 
+    /**
+     * v4 2026-12-24 (Q67): the planned lump expenses as the PoS solver sees them -- by plan year,
+     * each lump plus the ESTIMATED tax on the withdrawal that pays it, in start-year dollars; null
+     * when the plan has none. Only the solver uses it (its trials have no tax math); the fan paths,
+     * the table and GK size each lump's withdrawal with the year's real tax.
+     *
+     * The estimate is made before the run, as the SS bridge's is. It follows the Traditional
+     * balance along one average-market path (mean return and inflation), taking out each year's
+     * withdrawal, RMD, bridge, lumps and Roth conversion, because a lump that falls after
+     * Traditional has run out comes from Roth and owes no tax. The withdrawal is one quick solve
+     * at the start, without the lumps, held constant in real dollars. IRMAA is left out: it bills
+     * two years later.
+     */
+    private double[] buildLumpSchedule(SimInputs inp, double[] ssBridge) {
+        if (!inp.hasLumps()) return null;
+        int startY = Math.max(0, inp.withdrawStartYear - inp.baseYear);
+        double wdReal = solveWithdrawalPro((int) (inp.portfolio * Math.pow(1 + inp.nomReturn, startY)),
+                inp.baseYear + startY, inp.horizon - startY, inp, 0L, 200, 12, 0,
+                java.util.Arrays.copyOfRange(ssBridge, startY, ssBridge.length), null)
+                / Math.pow(1 + inp.inflation, startY);
+        double[] gross = new double[inp.horizon];
+        double[] detInfl = new double[inp.horizon + 1];
+        for (int k = 0; k <= inp.horizon; k++) detInfl[k] = Math.pow(1 + inp.inflation, k);
+        TaxEngine.StateTaxProfile stProfile = TaxEngine.stateProfile(inp.stateCode);
+        double trad = (double) inp.manTradIRA + inp.manTrad401K + inp.womanTradIRA + inp.womanTrad401K;
+        for (int y = 0; y < inp.horizon; y++) {
+            int calYear = inp.baseYear + y;
+            boolean drawing = calYear >= inp.withdrawStartYear;
+            int manAge = calYear - inp.manBirthYear, womanAge = calYear - inp.womanBirthYear;
+            double infl = detInfl[y];
+            double fA = inflAt(detInfl, inp.baseYear, inp.annuityStream.startYear());
+            double fP = inflAt(detInfl, inp.baseYear, inp.pensionStream.startYear());
+            double fM = inflAt(detInfl, inp.baseYear, inp.militaryStream.startYear());
+            double mSS = manSSSurv(inp, y, infl, 1.0, 1.0), wSS = womanSSSurv(inp, y, infl, 1.0, 1.0);
+            double startPror = (calYear == inp.withdrawStartYear) ? (13.0 - inp.withdrawStartMonth) / 12.0 : 1.0;
+            double draw = !drawing ? 0
+                    : wdReal * infl * spendMultFor(inp, y, inp.withdrawStartYear - inp.baseYear) * startPror + ssBridge[y];
+            final double rmd = combinedRmd(inp, trad, calYear, manAge, womanAge), tradNow = trad;
+            java.util.function.DoubleUnaryOperator tradPart = w -> Math.max(rmd, Math.min(w, tradNow));
+            double lump = inp.lumpAt(calYear) * infl, b = lump;
+            if (lump > 0 && inp.computedTax) {
+                TaxEngine.FilingStatus fs = filingFor(inp, calYear);
+                double streamsTax = streamsTaxable(inp, calYear, infl, fA, fP, fM);
+                double streamsEx  = streamsStateExempt(inp, calYear, infl, fA, fP, fM);
+                double penTax     = nonExemptTaxable(inp.pensionStream, inp, calYear, infl, fP);
+                double annTax     = nonExemptTaxable(inp.annuityStream, inp, calYear, infl, fA);
+                final int yy = y;
+                java.util.function.DoubleUnaryOperator taxAt = w -> bridgeTax(inp, yy, calYear, manAge,
+                        womanAge, mSS, wSS, tradPart.applyAsDouble(w), streamsTax, streamsEx, penTax,
+                        annTax, infl, fs, stProfile);
+                double tax0 = taxAt.applyAsDouble(draw);
+                // As the bridge: b = lump + the extra tax b causes, which converges geometrically.
+                for (int pass = 0; pass < 60; pass++) {
+                    double nb = lump + taxAt.applyAsDouble(draw + b) - tax0;
+                    boolean done = Math.abs(nb - b) < 0.01;
+                    b = nb;
+                    if (done) break;
+                }
+            }
+            gross[y] = b / infl;
+            double tradDraw = tradPart.applyAsDouble(draw + b);
+            trad = Math.max(0, trad - tradDraw) * (1 + inp.nomReturn);
+            if (drawing && inp.computedTax)
+                trad -= Math.min(trad, Math.max(0, fanConversion(inp, y, calYear, manAge, womanAge,
+                        tradDraw, infl, 1.0, 1.0, 0, detInfl)));
+        }
+        return gross;
+    }
+
+    /** v4 2026-12-24 (Q67): the schedule from plan year y on, in the dollars of a solve made at
+     *  price level `infl`; null when the plan has no lumps. */
+    private static double[] lumpsFrom(double[] schedule, int y, double infl) {
+        if (schedule == null) return null;
+        double[] out = java.util.Arrays.copyOfRange(schedule, y, schedule.length);
+        for (int k = 0; k < out.length; k++) out[k] *= infl;
+        return out;
+    }
+
     /** v1 2026-10-20 (BR1): federal + state income tax for the SS-bridge sizer on
      *  an estimated year: Social Security per person, the IRA draw and the streams,
      *  with the real deductions (senior deduction included) and the state's own
-     *  rules. No IRMAA (no enrollees passed): it bills two years later. */
+     *  rules. No IRMAA (no enrollees passed): it bills two years later.
+     *  v4 2026-12-24 (Q67): buildLumpSchedule estimates a lump's tax with it too. */
     private static double bridgeTax(SimInputs inp, int y, int calYear, int manAge, int womanAge,
                                     double manSS, double womanSS, double iraDraw,
                                     double streamsTax, double streamsEx,
@@ -15007,6 +15337,10 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
      * adds to income only -- its tax arrives through `tradDraw`.
      * v2 2026-10-30 (Q19): the fan path passes `extra` less any part of the planned
      * draw + bridge the portfolio could not pay, so income is the draw actually paid.
+     * v4 2026-12-24 (Q67): `lumpNet` is the year's planned lump expense, added to spending in full,
+     * and `lumpTrad` the part of `tradDraw` that pays it. Like a one-year sale's, that part's tax
+     * is not prorated in a mid-year first withdrawal year, and the IRMAA stand-in for a year before
+     * the simulation leaves it out. Both are 0 in a year without a lump.
      * Returns { spending - income (NaN when not drawing), MAGI to record (NaN = none) }.
      */
     private double[] fanYearGap(SimInputs inp, int y, int calYear, int manAge, int womanAge,
@@ -15014,7 +15348,8 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                                 double pManStartInfl, double pWomanStartInfl, double[] pMagi,
                                 double tradDraw, int wdActual, double bridge, double extra,
                                 double mmIntPath, double conv,
-                                double tradAvail) {   // v2 2026-11-02 (Q25b): Traditional before the conversion
+                                double tradAvail,     // v2 2026-11-02 (Q25b): Traditional before the conversion
+                                double lumpTrad, double lumpNet) {   // v4 2026-12-24 (Q67)
         double gap = Double.NaN, magi = Double.NaN;
         double iNow = pInfl[y];
         double fA = inflAt(pInfl, inp.baseYear, inp.annuityStream.startYear());
@@ -15028,7 +15363,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
         if (sale != TaxEngine.Sale.NONE) ordinary += sale.agiPart();
         TaxEngine.FilingStatus fsP = filingFor(inp, calYear);
         double taxP = 0;
-        double saleTaxP = 0;   // v2 2026-11-02 (Q25a): the sale's share of taxP, kept whole by PR-2
+        double saleTaxP = 0;   // v2 2026-11-02 (Q25a): the sale's share of taxP, kept whole by PR-2; Q67: + a lump's
         if (drawing && inp.computedTax) {
             double magiPre = TaxEngine.taxableSocialSecurity(grossSS, ordinary, iNow, fsP) + ordinary;
             double convSSInd = (conv > 0)
@@ -15036,10 +15371,10 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
             int priorEntered = (y == 0) ? inp.priorMagi2 : (y == 1) ? inp.priorMagi1 : 0;
             double magi2 = (y >= 2) ? pMagi[y - 2]
                     : (priorEntered > 0) ? priorEntered
-                    // v2 2026-11-02 (Q25b): the sale year's stand-in leaves the sale out
-                    : (sale != TaxEngine.Sale.NONE)
-                    ? saleFreeStandIn(inp, y, calYear, manAge, womanAge, grossSS, ordinary, sale,
-                            iNow, fsP, tradAvail)
+                    // v2 2026-11-02 (Q25b): the sale year's stand-in leaves the sale out; Q67: a lump too
+                    : (sale != TaxEngine.Sale.NONE || lumpNet > 0)
+                    ? saleFreeStandIn(inp, y, calYear, manAge, womanAge, grossSS, ordinary - lumpTrad, sale,
+                            iNow, fsP, tradAvail + lumpTrad)
                     : (magiPre + conv + convSSInd);
             TaxEngine.TaxResult trP = TaxEngine.compute(grossSS, ordinary, magi2,
                     primary65(inp, calYear, manAge, womanAge), womanAge >= 65, iNow,
@@ -15054,17 +15389,17 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                     mmIntPath);   // v3 2026-12-06 (Q62): NIIT every year
             taxP = trP.totalTax;
             // v2 2026-11-02 (Q25a): as in the table -- the sale's tax stays whole in a first
-            // withdrawal year that starts after January.
-            if (sale != TaxEngine.Sale.NONE
+            // withdrawal year that starts after January. v4 2026-12-24 (Q67): and a lump's.
+            if ((sale != TaxEngine.Sale.NONE || lumpTrad > 0)
                     && calYear == inp.withdrawStartYear && inp.withdrawStartMonth > 1) {
-                TaxEngine.TaxResult trNS = TaxEngine.compute(grossSS, ordinary - sale.agiPart(), magi2,
+                TaxEngine.TaxResult trNS = TaxEngine.compute(grossSS, ordinary - sale.agiPart() - lumpTrad, magi2,
                         primary65(inp, calYear, manAge, womanAge), womanAge >= 65, iNow,
                         TaxEngine.fedIndexFactor(iNow, y),
                         TaxEngine.irmaaThreshFactor(inp.irmaaThreshMode, iNow, y),
                         filingFor(inp, calYear - 2), irmaaEnrollees(inp, calYear, manAge, womanAge),
-                        fsP, TaxEngine.stateProfile(inp.stateCode), calYear, tradDraw,
+                        fsP, TaxEngine.stateProfile(inp.stateCode), calYear, tradDraw - lumpTrad,
                         streamsStateExempt(inp, calYear, iNow, fA, fP, fM),
-                        stateCtx(inp, calYear, manAge, womanAge, pManSS, pWomanSS, tradDraw,
+                        stateCtx(inp, calYear, manAge, womanAge, pManSS, pWomanSS, tradDraw - lumpTrad,
                                 nonExemptTaxable(inp.pensionStream, inp, calYear, iNow, fP),
                                 nonExemptTaxable(inp.annuityStream, inp, calYear, iNow, fA)),
                         TaxEngine.Sale.NONE, mmIntPath);   // v3 2026-12-06 (Q62): NIIT on the interest alone
@@ -15099,7 +15434,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                 else spend *= startPror;
             }
             double income = pManSS + pWomanSS + annP + penP + milP + wdActual + bridge + extra;
-            gap = spend - income;
+            gap = spend + lumpNet - income;   // v4 2026-12-24 (Q67): + the lump, whole
         }
         return new double[]{ gap, magi };
     }
@@ -15108,10 +15443,14 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
      * v1 2026-10-29 (TU1): a median-table drawing year's gap (Total spend - Total
      * income) when the year's draw is `w` (SS bridge and any top-up included) --
      * the arithmetic of the Tax block and the PR-2 proration in simulatePro, so the
-     * top-up it sizes leaves the row's own Surplus/gap at $0. Called only inside
-     * the top-up window, where the IRMAA lookback year (y - 2) is simulated. The
+     * top-up it sizes leaves the row's own Surplus/gap at $0. The
      * Social Security, stream, Living and Medical figures are the full-year ones,
      * before PR-2.
+     * v4 2026-12-24 (Q67): it sizes a planned lump expense too -- `lumpNet` the lump, `lumpTrad`
+     * the part of the Traditional draw that pays it (its tax is not prorated). A lump can fall in
+     * plan years 1 and 2, whose IRMAA lookback year is not simulated: the MAGI entered for it (or
+     * $0) stands in there. That moves only the level of the gap, not what a lump adds to it, and
+     * the top-up window never holds those years.
      */
     private double tableYearGap(SimInputs inp, int y, int calYear, int manAge, int womanAge,
                                 double w, double medTrad, double combRmd, double mmInterest,
@@ -15119,29 +15458,34 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                                 double milOnly, double living, double medical,
                                 double inflFactor, double ssInflNow,
                                 double fAnn, double fPen, double fMil,
-                                double[] magiHistory, double startPror) {
-        double tax;
+                                double[] magiHistory, double startPror,
+                                double lumpTrad, double lumpNet) {
+        boolean firstPart = calYear == inp.withdrawStartYear && inp.withdrawStartMonth > 1;
+        double tax, lumpTax = 0;
         if (inp.computedTax) {
             double tradDraw = Math.max(combRmd, Math.min(w, Math.max(0, medTrad)));
             double annTaxable = streamsTaxable(inp, calYear, ssInflNow, fAnn, fPen, fMil);
-            double ordinaryBeforeConv = tradDraw + annTaxable + mmInterest;
-            TaxEngine.TaxResult tr = TaxEngine.compute(
-                    manSS + womanSS, ordinaryBeforeConv, magiHistory[y - 2],
+            final double mSS = manSS, wSS = womanSS;
+            final TaxEngine.Sale sale = saleFor(inp, y, mmInterest);   // Q67: a lump can share the sale's year
+            final double lookback = (y >= 2) ? magiHistory[y - 2] : (y == 0) ? inp.priorMagi2 : inp.priorMagi1;
+            java.util.function.DoubleUnaryOperator taxAt = td -> TaxEngine.compute(
+                    mSS + wSS, td + annTaxable + mmInterest + sale.agiPart(), lookback,
                     primary65(inp, calYear, manAge, womanAge), womanAge >= 65, inflFactor,
                     TaxEngine.fedIndexFactor(inflFactor, y),
                     TaxEngine.irmaaThreshFactor(inp.irmaaThreshMode, inflFactor, y),
                     filingFor(inp, calYear - 2), irmaaEnrollees(inp, calYear, manAge, womanAge),
                     filingFor(inp, calYear), TaxEngine.stateProfile(inp.stateCode), calYear,
-                    tradDraw, streamsStateExempt(inp, calYear, ssInflNow, fAnn, fPen, fMil),
-                    stateCtx(inp, calYear, manAge, womanAge, manSS, womanSS, tradDraw,
+                    td, streamsStateExempt(inp, calYear, ssInflNow, fAnn, fPen, fMil),
+                    stateCtx(inp, calYear, manAge, womanAge, mSS, wSS, td,
                             nonExemptTaxable(inp.pensionStream, inp, calYear, ssInflNow, fPen),
                             nonExemptTaxable(inp.annuityStream, inp, calYear, ssInflNow, fAnn)),
-                    TaxEngine.Sale.NONE, mmInterest);   // v3 2026-12-06 (Q62): NIIT every year
-            tax = tr.totalTax;
+                    sale, mmInterest).totalTax;   // v3 2026-12-06 (Q62): NIIT every year
+            tax = taxAt.applyAsDouble(tradDraw);
+            if (firstPart && lumpTrad > 0) lumpTax = tax - taxAt.applyAsDouble(tradDraw - lumpTrad);
         } else {
             tax = taxThisYear(inp, y);
         }
-        if (calYear == inp.withdrawStartYear && inp.withdrawStartMonth > 1) {
+        if (firstPart) {
             int sm = inp.withdrawStartMonth;
             manSS   *= fromStartShare(ssFirstMonth(inp, calYear, true),  sm);
             womanSS *= fromStartShare(ssFirstMonth(inp, calYear, false), sm);
@@ -15150,11 +15494,11 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
             milOnly *= fromStartShare(streamFirstMonth(inp.militaryStream, calYear), sm);
             living  *= startPror;
             medical *= startPror;
-            tax     *= startPror;
+            tax      = (tax - lumpTax) * startPror + lumpTax;
         }
         double ann = annOnly + penOnly + milOnly;
         double guaranteed = manSS + womanSS + ann;
-        return (living + medical + tax) - (guaranteed + w);
+        return (living + medical + tax + lumpNet) - (guaranteed + w);
     }
 
     // Gross Roth conversion for the fan path, matching the display-loop policy:
@@ -15275,6 +15619,8 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
      * sale's gain (or loss taken), plus the conversion that income would have had (same fill,
      * flat amount or none, capped at `tradAvail`). The real surcharge that year is set by a
      * return two years earlier, which has no sale.
+     * v4 2026-12-24 (Q67): also the stand-in of a year with a planned lump expense, which is no
+     * more typical of the year two back; the caller passes the income less the lump's part.
      */
     private double saleFreeStandIn(SimInputs inp, int y, int calYear, int manAge, int womanAge,
                                    double grossSS, double ordinaryWithSale, TaxEngine.Sale sale,
@@ -15341,6 +15687,26 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
             if (j != null) return tradBalance / j;
         }
         return calcRmd(tradBalance, ownerAge, startAge);
+    }
+
+    /** v4 2026-12-24 (Q67): the GK tab's tax for one year on a given Traditional draw, to size a
+     *  planned lump expense with. An IRMAA lookback year before the simulation uses the MAGI
+     *  entered for it (or $0): the same on every call, so it drops out of what the lump adds. */
+    private static TaxEngine.TaxResult gkTax(SimInputs inp, int y, int calYear, int manAge, int womanAge,
+                                             double manSS, double womanSS, double tradDraw, double inflFactor,
+                                             double fA, double fP, double fM, double[] gkMagi) {
+        double magi2 = (y >= 2) ? gkMagi[y - 2] : (y == 0) ? inp.priorMagi2 : inp.priorMagi1;
+        return TaxEngine.compute(manSS + womanSS,
+                tradDraw + streamsTaxable(inp, calYear, inflFactor, fA, fP, fM), magi2,
+                primary65(inp, calYear, manAge, womanAge), womanAge >= 65, inflFactor,
+                TaxEngine.fedIndexFactor(inflFactor, y),
+                TaxEngine.irmaaThreshFactor(inp.irmaaThreshMode, inflFactor, y),
+                filingFor(inp, calYear - 2), irmaaEnrollees(inp, calYear, manAge, womanAge),
+                filingFor(inp, calYear), TaxEngine.stateProfile(inp.stateCode), calYear, tradDraw,
+                streamsStateExempt(inp, calYear, inflFactor, fA, fP, fM),
+                stateCtx(inp, calYear, manAge, womanAge, manSS, womanSS, tradDraw,
+                        nonExemptTaxable(inp.pensionStream, inp, calYear, inflFactor, fP),
+                        nonExemptTaxable(inp.annuityStream, inp, calYear, inflFactor, fA)));
     }
 
     // ========================================================================
@@ -15513,6 +15879,34 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
             // It stays out of the guardrail tests above, which judge wdGK alone.
             int bridgeThisYear = drawing ? (int) ssBridge[y] : 0;
             wdActual      += bridgeThisYear;
+            // v4 2026-12-24 (Q67): a planned lump expense rides on top too, sized as on the Pro PoS
+            // tab: it pays for the lump and for the tax it causes. It is not in the guardrail tests
+            // above, which judge wdGK; the smaller balance is in the tests of later years.
+            final double lumpNet = drawing ? inp.lumpAt(calYear) * inflFactor : 0;
+            int lumpDraw = 0, lumpRmd = 0;
+            double lumpUnpaid = 0, lumpTrad = 0, lumpFed = 0, lumpState = 0, lumpTax = 0;
+            if (lumpNet > 0) {
+                final int yy = y, base = wdActual, cap = (int) Math.max(wdActual, bal);
+                final double tr0 = gkTrad, infl = inflFactor, mS = manSS, wS = womanSS,
+                        tradBase = Math.max(combRmd, Math.min(base, tr0));
+                java.util.function.DoubleUnaryOperator tradPart = w -> Math.max(combRmd, Math.min(w, tr0));
+                java.util.function.DoubleFunction<TaxEngine.TaxResult> taxAt = td -> gkTax(inp, yy, calYear,
+                        manAge, womanAge, mS, wS, td, infl, fA, fP, fM, gkMagi);
+                final double tax0 = inp.computedTax ? taxAt.apply(tradBase).totalTax : 0;
+                double[] t = topUp(base, cap, Double.MAX_VALUE, w -> lumpNet - (w - base)
+                        + (inp.computedTax ? taxAt.apply(tradPart.applyAsDouble(w)).totalTax - tax0 : 0));
+                wdActual   = (int) Math.min(cap, Math.round(t[0]));
+                lumpDraw   = wdActual - base;
+                lumpUnpaid = t[1];
+                lumpRmd    = (int) Math.max(0, Math.min(wdActual, combRmd) - base);
+                lumpTrad   = tradPart.applyAsDouble(wdActual) - tradBase;
+                if (inp.computedTax) {   // for a mid-year first withdrawal year, below
+                    TaxEngine.TaxResult with = taxAt.apply(tradBase + lumpTrad), none = taxAt.apply(tradBase);
+                    lumpFed   = with.fedTax   - none.fedTax;
+                    lumpState = with.stateTax - none.stateTax;
+                    lumpTax   = with.totalTax - none.totalTax;
+                }
+            }
             int rmdOverage = Math.max(0, (int) combRmd - wdActual);   // v1 2026-10-18 (P1): pre-withdrawal RMDs too
             double wdPct   = (drawing && bal > 0) ? wdActual / (double) bal * 100.0 : 0.0;
             // v1 2026-10-18 (G7): the year's draw leaves Traditional FIRST, with the RMD
@@ -15534,7 +15928,9 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                 double grossSS  = manSS + womanSS;   // full year (PR-2 scales below)
                 double ordinary = gkTradDraw + streamsTaxable(inp, calYear, inflFactor, fA, fP, fM);
                 TaxEngine.FilingStatus fsYear = filingFor(inp, calYear);
-                double magiNow  = TaxEngine.taxableSocialSecurity(grossSS, ordinary, inflFactor, fsYear) + ordinary;
+                // v4 2026-12-24 (Q67): this year's own MAGI as the stand-in leaves a lump out.
+                double magiNow  = TaxEngine.taxableSocialSecurity(grossSS, ordinary - lumpTrad, inflFactor, fsYear)
+                        + ordinary - lumpTrad;
                 int priorEntered = (y == 0) ? inp.priorMagi2 : (y == 1) ? inp.priorMagi1 : 0;
                 double magi2    = (y >= 2) ? gkMagi[y - 2] : (priorEntered > 0) ? priorEntered : magiNow;
                 irmaaSrcInt     = (y >= 2) ? 0 : (priorEntered > 0) ? 1 : 2;
@@ -15571,7 +15967,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
             } else {
                 tax = taxThisYear(inp, y);   // flat escalator; 0 before withdrawals
             }
-            double totalSpend = drawing ? living + medical + tax : 0;
+            double totalSpend = drawing ? living + medical + tax + lumpNet : 0;   // Q67: + the lump, whole
 
             // v1 2026-10-19 (PR-2): a first withdrawal year that starts after January
             // counts only the months from the start month on, as the withdrawal
@@ -15590,11 +15986,12 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                 guaranteed = manSS + womanSS + ann;
                 living  *= wdStartProration;
                 medical *= wdStartProration;
-                tax     *= wdStartProration;
-                fedInt   = (int) (fedInt   * wdStartProration);
-                stateInt = (int) (stateInt * wdStartProration);
+                // v4 2026-12-24 (Q67): a lump and its tax count in full (all 0 without one).
+                tax      = (tax - lumpTax) * wdStartProration + lumpTax;
+                fedInt   = (int) ((fedInt   - lumpFed)   * wdStartProration + lumpFed);
+                stateInt = (int) ((stateInt - lumpState) * wdStartProration + lumpState);
                 irmaaInt = (int) (irmaaInt * wdStartProration);
-                totalSpend = living + medical + tax;
+                totalSpend = living + medical + tax + lumpNet;
             }
 
             double totalIncome = guaranteed + wdActual;
@@ -15631,6 +16028,11 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
             // and whether the cut rule still applies (G9).
             row.spendMult   = goGoMult;
             row.ssBridge    = bridgeThisYear;
+            row.lumpNet     = (int) Math.round(lumpNet);   // v4 2026-12-24 (Q67)
+            row.lumpDraw    = lumpDraw;
+            row.lumpUnpaid  = (int) Math.round(lumpUnpaid);
+            row.lumpTax     = lumpTax < 0.5 ? 0 : lumpDraw - (row.lumpNet - row.lumpUnpaid);   // to the row's dollars
+            row.lumpRmd     = lumpRmd;
             row.tradDraw    = (int) gkTradDraw;
             row.taxComputed = drawing && inp.computedTax;
             row.magi        = magiInt;      row.taxableSS   = taxableSSInt;
@@ -15689,7 +16091,8 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                 "Total spend", "Total income", "Surplus/gap",                // 15 16 17
                 "Infl factor",                                                // 18
                 "User RMD", "Spouse RMD", "Combined RMD", "RMD overage",        // 19 20 21 22 (v1 2026-10-19 RN1: was "-> Roth/MM")
-                "Portfolio Chg"                                                  // 23
+                "Portfolio Chg",                                                 // 23
+                "Lump spend"                                                     // 24 (GK_COL_LUMP, Q67)
         };
         tblGkModel = new DefaultTableModel(gkCols, 0) {
             @Override public boolean isCellEditable(int r, int c) { return false; }
@@ -15747,10 +16150,15 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                         if (!gr.cprActive) sb.append("<br>The Capital Preservation Rule (cut) no longer applies:<br>")
                                 .append("it expires 15 years before the end of the plan, as in<br>")
                                 .append("Guyton and Klinger (2006).<br>");
+                        if (gr.lumpNet > 0) sb.append("<br>This year's lump is not in the rate these rules test. It lowers<br>")   // Q67
+                                .append("the balance, which later years' tests see.<br>");
                     }
                     sb.append("</html>");
                     return sb.toString();
                 }
+                if (col == GK_COL_LUMP)   // v4 2026-12-24 (Q67)
+                    return lumpCellTip(gr.calYear, gr.inflFactor, gr.lumpNet, gr.lumpDraw, gr.lumpTax,
+                            gr.lumpRmd, gr.lumpUnpaid, 0, true);
                 if (col == 4 && gr.drawing) { // Actual wd -- v1 2026-10-19 (G2)
                     double d = showRealDollars ? gr.inflFactor : 1.0;
                     String tier = gr.goGoActive ? "go-go" : gr.slowGoActive ? "slow-go" : "no-go";
@@ -15762,6 +16170,8 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                                     : "&nbsp;&nbsp;x spending multiplier:&nbsp;off (pure Guyton-Klinger)<br>");
                     if (gr.ssBridge > 0) sb.append("&nbsp;&nbsp;+ SS bridge:&nbsp;")
                             .append(CURRENCY.format(Math.round(gr.ssBridge / d))).append("<br>");
+                    if (gr.lumpDraw > 0) sb.append("&nbsp;&nbsp;+ lump spend and its tax:&nbsp;")   // Q67
+                            .append(CURRENCY.format(Math.round(gr.lumpDraw / d))).append("<br>");
                     sb.append("&nbsp;&nbsp;= Actual wd:&nbsp;<b>").append(CURRENCY.format(Math.round(gr.wdActual / d)))
                             .append("</b>");
                     if (gr.ssBridge > 0) sb.append("<br><br>The SS bridge replaces Social Security that has not started<br>")
@@ -15800,6 +16210,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                             + " (Tier " + gr.irmaaTier + ", " + gr.irmaaPeople + " on Medicare, "
                             + (gr.irmaaJoint ? "joint" : "single") + " return)" + src + "<br>"
                             + "&nbsp;&nbsp;= Total:&nbsp;<b>" + CURRENCY.format(Math.round(gr.tax / d)) + "</b><br>"
+                            + lumpTaxLine(gr.lumpTax, d)   // v4 2026-12-24 (Q67)
                             + "&nbsp;&nbsp;MAGI this year:&nbsp;" + CURRENCY.format(Math.round(gr.magi / d))
                             + " (sets the IRMAA tier two years later)<br><br>"
                             + "The part of Actual wd above the Traditional draw comes from Roth,<br>"
@@ -15834,9 +16245,12 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                 if (col == 15) { // Total spend
                     double d = showRealDollars ? gr.inflFactor : 1.0;
                     return String.format(
-                            "<html><b>Total spend = Living Exp + Medical + Tax</b><br>"
+                            "<html><b>Total spend = Living Exp + Medical" + (gr.lumpNet > 0 ? " + Lump spend" : "")   // Q67
+                                    + " + Tax</b><br>"
                                     + "&nbsp;&nbsp;Living Exp:&nbsp;%s<br>"
                                     + "&nbsp;&nbsp;Medical:&nbsp;&nbsp;&nbsp;&nbsp;%s<br>"
+                                    + (gr.lumpNet > 0 ? "&nbsp;&nbsp;Lump spend:&nbsp;"
+                                    + CURRENCY.format(Math.round(gr.lumpNet / d)) + "<br>" : "")
                                     + "&nbsp;&nbsp;Tax (est):&nbsp;&nbsp;%s<br>"
                                     + "&nbsp;&nbsp;= Total spend:&nbsp;<b>%s</b></html>",
                             CURRENCY.format(Math.round(gr.living / d)),
@@ -15921,13 +16335,17 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                 88, 95, 85,                  // 15-17
                 72,                          // 18 infl
                 80, 85, 90, 85,              // 19-22 RMDs
-                90                           // 23 Bal Chg
+                90,                          // 23 Bal Chg
+                90                           // 24 Lump spend (Q67)
         };
         for (int i = 0; i < gkw.length && i < tblGk.getColumnCount(); i++) {
             TableColumn tc = tblGk.getColumnModel().getColumn(i);
             tc.setPreferredWidth(gkw[i]);
             if (gkw[i] == 0) { tc.setMinWidth(0); tc.setMaxWidth(0); }
         }
+        // v4 2026-12-24 (Q67): out of the view until a run has a lump (showGkLumpColumn).
+        gkLumpColumn = tblGk.getColumnModel().getColumn(GK_COL_LUMP);
+        tblGk.getColumnModel().removeColumn(gkLumpColumn);
 
         // Header tooltips
         JTableHeader gkHeader = tblGk.getTableHeader();
@@ -15956,7 +16374,8 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                                     + "&nbsp;&nbsp;(only when <i>Apply go-go / slow-go multipliers</i> is checked on<br>"
                                     + "&nbsp;&nbsp;the Guyton-Klinger inputs card; off by default = x 1.0)<br>"
                                     + "&nbsp;&nbsp;+ the SS bridge, when one applies (SS bridge mode, Social<br>"
-                                    + "&nbsp;&nbsp;Security card), as on the Pro PoS tab.<br><br>"
+                                    + "&nbsp;&nbsp;Security card), as on the Pro PoS tab.<br>"
+                                    + lumpWdLine() + "<br>"   // v4 2026-12-24 (Q67)
                                     + "The guardrails judge the GK withdrawal alone, so neither the<br>"
                                     + "multiplier nor the bridge triggers a cut or raise; the bridge<br>"
                                     + "still lowers the balance. Hover a cell for the breakdown.</html>");
@@ -15993,9 +16412,10 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                                     + "factor for that year (the Infl factor column). Hover a cell to see<br>"
                                     + "the base input and the inflation factor applied.</html>");   // v1 2026-10-19 (G4): was "median"
                     case 15 -> gkHeader.setToolTipText(
-                            "<html><b>Total spend -- committed budget (fed by Living Exp + Medical + Tax)</b><br>"
-                                    + "= Living Exp + Medical + Tax (est).<br>"
-                                    + "Hover a cell to see the three source values that add up<br>"
+                            "<html><b>Total spend -- committed budget (fed by Living Exp + Medical" + plusLump()   // Q67
+                                    + " + Tax)</b><br>"
+                                    + "= Living Exp + Medical" + plusLump() + " + Tax (est).<br>"
+                                    + "Hover a cell to see the " + (proLumpCol ? "" : "three ") + "source values that add up<br>"
                                     + "to that year's total.</html>");
                     case 16 -> gkHeader.setToolTipText(
                             "<html><b>Total income -- money available (fed by Actual wd + Fixed Inc)</b><br>"
@@ -16008,6 +16428,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                                     + "= Total income - Total spend.<br>"
                                     + "This column represents the amount over the expected living<br>"
                                     + "expenses that is available for spending.</html>");
+                    case GK_COL_LUMP -> gkHeader.setToolTipText(LUMP_HEADER_TIP);   // v4 2026-12-24 (Q67)
                     case 23 -> gkHeader.setToolTipText(
                             "<html><b>Portfolio Chg -- portfolio balance change</b><br>"
                                     + "= market growth - Actual wd (SS bridge included).<br>"
@@ -16268,6 +16689,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                         ((showRealDollars ? gr.balDeltaReal : gr.balDelta) >= 0 ? "+" : "-")
                                 + CURRENCY.format((long) Math.abs(
                                 showRealDollars ? gr.balDeltaReal : gr.balDelta)),         // 23 (v6)
+                        gr.lumpNet > 0 ? CURRENCY.format(Math.round(gr.lumpNet / d)) : "--",        // 24 Lump spend (Q67)
                 });
             }
             // Update GK metrics header
@@ -16849,6 +17271,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
         // v1 2026-10-19: tooltip detail.
         double spendMult = 1.0;     // go-go / slow-go / no-go multiplier (G2)
         int    ssBridge;            // SS bridge inside wdActual (G2)
+        int    lumpNet, lumpDraw, lumpTax, lumpRmd, lumpUnpaid;   // v4 2026-12-24 (Q67): as EnhRow
         int    tradDraw;            // Traditional part of wdActual, RMD floor (G1)
         boolean taxComputed;        // tax from the computed engine (G1)
         int    magi, taxableSS, ordinaryTax, fedTax, stateTax, irmaa;   // G1
@@ -18652,6 +19075,10 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
         boolean active() { return amount > 0; }
     }
 
+    /** v4 2026-12-24 (Q67): one planned lump expense (Planned Lump Expenses card): the cost in
+     *  `year`, in simulation-start-year dollars and before tax. Immutable, like FixedStream. */
+    record LumpSpend(boolean use, int year, int amount, String desc) { }
+
     static class SimInputs {
         int baseYear, portfolio, horizon; double targetPoS;
         int withdrawStartYear, withdrawStartMonth;
@@ -18673,6 +19100,34 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
         FixedStream annuityStream  = FixedStream.none();
         FixedStream pensionStream  = FixedStream.none();
         FixedStream militaryStream = FixedStream.none();
+        // v4 2026-12-24 (Q67): the planned lump expenses, an unmodifiable list. Read through
+        // lumpAt() and lumpKey(), which leave out the ones that do not count.
+        List<LumpSpend> lumps = List.of();
+
+        /** v4 2026-12-24 (Q67): ticked, and in a year this plan draws from the portfolio. */
+        boolean lumpCounts(LumpSpend l) {
+            return l.use() && l.amount() > 0 && l.year() >= Math.max(baseYear, withdrawStartYear)
+                    && l.year() < baseYear + horizon;
+        }
+
+        /** v4 2026-12-24 (Q67): the year's lump expenses together, start-year dollars. */
+        double lumpAt(int calYear) {
+            double sum = 0;
+            for (LumpSpend l : lumps) if (l.year() == calYear && lumpCounts(l)) sum += l.amount();
+            return sum;
+        }
+
+        /** v4 2026-12-24 (Q67): what the lumps mean to a simulation -- year=total for each lump
+         *  year, "" when none counts. Descriptions, the order and unticked rows leave no trace. */
+        String lumpKey() {
+            StringBuilder sb = new StringBuilder();
+            for (int y = 0; y < horizon; y++) {
+                double a = lumpAt(baseYear + y);
+                if (a > 0) sb.append(baseYear + y).append('=').append((long) a).append(',');
+            }
+            return sb.toString();
+        }
+        boolean hasLumps() { return !lumpKey().isEmpty(); }
         int manTradIRA, manRothIRA, manTrad401K, manRoth401K;
         int womanRoth401K, womanRothIRA, womanTradIRA, womanTrad401K;
         // v8: prior-years Money Mkt (starting) -- an already-taxed cash reserve
@@ -18798,6 +19253,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
         // live inputs. Reflection keeps this correct even as fields are added --
         // there is no field-by-field list to forget to update. All fields here are
         // primitives or immutable String, so shallow copy is a true independent copy.
+        // v4 2026-12-24 (Q67): `lumps` is an unmodifiable list of records, so that still holds.
         SimInputs copy() {
             SimInputs c = new SimInputs();
             for (java.lang.reflect.Field f : SimInputs.class.getDeclaredFields()) {
@@ -18848,6 +19304,12 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
         // v6: the actual figures behind the Wd % guardrail colour, so the cell
         // tooltip can show WHY a row is green or red rather than just that it is.
         int  ssBridge;   // v6: extra draw replacing a delayed benefit
+        // v4 2026-12-24 (Q67): the year's planned lump expense -- its cost, the extra withdrawal
+        // that paid it (inside wdActual), the tax that withdrawal caused (inside tax), the part of
+        // it an RMD larger than the planned withdrawal had already taken out, and any part the
+        // portfolio could not pay.
+        int  lumpNet, lumpDraw, lumpTax, lumpRmd, lumpUnpaid;
+        int  convTaxState;   // v4 2026-12-24 (Q69): the state part of convTax; the rest is federal
         // v1 2026-10-29 (TU1): the final-years top-up -- the part of wdActual drawn to
         // bring Surplus/gap to $0 -- and what came from the Money Mkt reserve once the
         // portfolio was spent (in totalIncome, not in wdActual). Both 0 outside the
@@ -19039,6 +19501,283 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
             if (c instanceof Container k) { JLabel l = findLabel(k, text); if (l != null) return l; }
         }
         return null;
+    }
+
+    // ==============================================================
+    //  v4 2026-12-24 (Q67): PLANNED LUMP EXPENSES -- card, Edit list window, tooltips
+    // ==============================================================
+    private static final String LUMP_TIP = "<html><b>Planned lump expenses</b><br>"
+            + "One-time costs in a given year, such as a roof or a car. List as many as you<br>"
+            + "like: the year, the amount and a description.<br><br>"
+            + "<b>Amounts are in simulation-start-year dollars.</b> Each one grows with inflation<br>"
+            + "until its year, like Living expenses. Do not add the tax: the program works it out.<br>"
+            + "When you move the Simulation start year, update the amounts too.<br><br>"
+            + "<b>The portfolio pays.</b> In that year it withdraws the cost plus the tax on that<br>"
+            + "withdrawal -- Traditional first, then Roth. The lump itself does not change<br>"
+            + "that year's Surplus/gap. The program knows about every future lump, so it sets<br>"
+            + "<b>every</b> year's withdrawal a little lower to leave room for them.<br><br>"
+            + "The savings account is not used unless the portfolio is empty. To pay part of a<br>"
+            + "lump from savings, see section 7e of the Assumptions &amp; Methods tab.</html>";
+
+    private JPanel buildLumpCard() {
+        lblLumpSummary = new JLabel();
+        lblLumpSummary.setFont(new Font("SansSerif", Font.PLAIN, 13));
+        lblLumpSummary.setBorder(BorderFactory.createEmptyBorder(2, 0, 6, 0));
+        lblLumpSummary.setToolTipText(LUMP_TIP);
+        btnEditLumps = new JButton("Edit list\u2026");
+        btnEditLumps.setToolTipText(LUMP_TIP);
+        btnEditLumps.addActionListener(e -> showLumpDialog());
+        JPanel lumpCard = card("Planned Lump Expenses", new Object[]{
+                null, lblLumpSummary,
+                null, btnEditLumps });
+        lblLumpSummary.setMaximumSize(null);   // card() caps a row at 30 px
+        refreshLumpSummary();
+        spSimStartYear.addChangeListener(e -> refreshLumpSummary());
+        return lumpCard;
+    }
+
+    /** The card's list: the ticked expenses and their total. One from a year before the plan starts
+     *  is grey and not in the total. */
+    private void refreshLumpSummary() {
+        int start = iv(spSimStartYear);
+        long total = 0;
+        StringBuilder rows = new StringBuilder();
+        for (LumpSpend l : lumpList) {
+            if (!l.use()) continue;
+            boolean past = l.year() < start;
+            String on = past ? "<font color='#999999'>" : "", off = past ? "</font>" : "";
+            rows.append("<tr><td valign='top'>").append(on).append(l.year()).append(off)
+                    .append("</td><td valign='top' align='right'>&nbsp;").append(on)
+                    .append(CURRENCY.format(l.amount())).append(off).append("</td><td>&nbsp;</td><td width='205'>")
+                    .append(on).append(htmlText(l.desc())).append(off).append("</td></tr>");
+            if (!past) total += l.amount();
+        }
+        lblLumpSummary.setText(rows.length() == 0 ? "<html>None planned.</html>"
+                : "<html><table cellpadding='1' cellspacing='0'>" + rows
+                + "<tr><td><b>Total</b></td><td align='right'>&nbsp;<b>" + CURRENCY.format(total)
+                + "</b></td><td>&nbsp;</td><td>in " + start + " dollars, before tax</td></tr></table></html>");
+        lblLumpSummary.revalidate();
+    }
+
+    private static String htmlText(String t) {
+        return t.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+    }
+
+    /** A year or an amount as typed ("20,000" and "$20,000" too); -1 when it is not a whole number. */
+    private static long lumpNumber(Object typed) {
+        String t = typed == null ? "" : typed.toString().replaceAll("[$,\\s]", "");
+        return t.matches("[0-9]{1,9}") ? Long.parseLong(t) : -1;
+    }
+
+    /** The Edit list window. It works on a copy: OK checks it, sorts it by year and takes it over. */
+    private void showLumpDialog() {
+        int start = iv(spSimStartYear);
+        DefaultTableModel m = new DefaultTableModel(
+                new String[]{ "Use", "Year", "Amount (" + start + " $)", "Description" }, 0) {
+            @Override public Class<?> getColumnClass(int c) { return c == 0 ? Boolean.class : String.class; }
+        };
+        for (LumpSpend l : lumpList)
+            m.addRow(new Object[]{ l.use(), String.valueOf(l.year()), CURRENCY.format(l.amount()), l.desc() });
+        JTable t = new JTable(m) {
+            @Override public Component prepareRenderer(javax.swing.table.TableCellRenderer r, int row, int col) {
+                Component c = super.prepareRenderer(r, row, col);
+                long yr = lumpNumber(getValueAt(row, 1));
+                if (!isCellSelected(row, col))
+                    c.setForeground(yr >= 0 && yr < start ? Color.GRAY : getForeground());   // a past year
+                return c;
+            }
+        };
+        t.setRowHeight(t.getFontMetrics(t.getFont()).getHeight() + 8);
+        t.putClientProperty("terminateEditOnFocusLost", Boolean.TRUE);
+        int[] w = { 45, 70, 130, 300 };
+        for (int i = 0; i < w.length; i++) t.getColumnModel().getColumn(i).setPreferredWidth(w[i]);
+        DefaultTableCellRenderer yearCell = new DefaultTableCellRenderer();
+        yearCell.setHorizontalAlignment(JLabel.CENTER);
+        t.getColumnModel().getColumn(1).setCellRenderer(yearCell);
+        DefaultTableCellRenderer amountCell = new DefaultTableCellRenderer() {
+            @Override protected void setValue(Object v) {
+                long a = lumpNumber(v);
+                setText(a >= 0 ? CURRENCY.format(a) : v == null ? "" : v.toString());
+            }
+        };
+        amountCell.setHorizontalAlignment(JLabel.RIGHT);
+        t.getColumnModel().getColumn(2).setCellRenderer(amountCell);
+
+        JLabel inUse = new JLabel();
+        Runnable count = () -> {
+            int n = 0;
+            long sum = 0;
+            for (int r = 0; r < m.getRowCount(); r++) {
+                long yr = lumpNumber(m.getValueAt(r, 1)), a = lumpNumber(m.getValueAt(r, 2));
+                if (Boolean.TRUE.equals(m.getValueAt(r, 0)) && yr >= start && a > 0) { n++; sum += a; }
+            }
+            inUse.setText("In use: " + n + (n == 1 ? " expense, " : " expenses, ") + CURRENCY.format(sum));
+        };
+        m.addTableModelListener(e -> count.run());
+        count.run();
+
+        JButton bAdd = new JButton("Add"), bRemove = new JButton("Remove");
+        bAdd.addActionListener(e -> {
+            if (t.isEditing()) t.getCellEditor().stopCellEditing();
+            m.addRow(new Object[]{ Boolean.TRUE, "", "", "" });
+            int r = m.getRowCount() - 1;
+            t.changeSelection(r, 1, false, false);
+            t.editCellAt(r, 1);
+            if (t.getEditorComponent() != null) t.getEditorComponent().requestFocusInWindow();
+        });
+        bRemove.addActionListener(e -> {
+            if (t.isEditing()) t.getCellEditor().cancelCellEditing();
+            int[] sel = t.getSelectedRows();
+            for (int i = sel.length - 1; i >= 0; i--) m.removeRow(sel[i]);
+        });
+
+        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        buttons.add(bAdd);
+        buttons.add(Box.createHorizontalStrut(6));
+        buttons.add(bRemove);
+        JPanel south = new JPanel(new BorderLayout());
+        south.add(buttons, BorderLayout.WEST);
+        south.add(inUse, BorderLayout.EAST);
+        JScrollPane scroll = new JScrollPane(t);
+        scroll.setPreferredSize(new Dimension(560, 220));
+        JPanel content = new JPanel(new BorderLayout(0, 8));
+        content.add(new JLabel("<html><div style='width:430px'><b>One-time costs, each paid from the portfolio "
+                + "in its year.</b><br>Enter amounts in " + start + " dollars and leave out the tax: the program "
+                + "adds inflation and tax. Untick <b>Use</b> to test the plan without an expense and still keep "
+                + "it in the list.</div></html>"), BorderLayout.NORTH);
+        content.add(scroll, BorderLayout.CENTER);
+        content.add(south, BorderLayout.SOUTH);
+
+        while (JOptionPane.showConfirmDialog(this, content, "Planned lump expenses",
+                JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE) == JOptionPane.OK_OPTION) {
+            if (t.isEditing()) t.getCellEditor().stopCellEditing();
+            List<LumpSpend> list = new ArrayList<>();
+            String err = null;
+            for (int r = 0; r < m.getRowCount() && err == null; r++) {
+                String year = String.valueOf(m.getValueAt(r, 1)).trim(), amount = String.valueOf(m.getValueAt(r, 2)).trim(),
+                        desc = String.valueOf(m.getValueAt(r, 3)).trim();
+                if (year.isEmpty() && amount.isEmpty() && desc.isEmpty()) continue;   // a row never filled in
+                long yr = lumpNumber(year), a = lumpNumber(amount);
+                if (yr < 1000 || yr > 9999)
+                    err = "Row " + (r + 1) + ": the year must have four digits, such as " + (start + 2) + ".";
+                else if (a < 1 || a > 10_000_000)
+                    err = "Row " + (r + 1) + ": the amount must be a whole number of dollars, from $1 to $10,000,000.";
+                else list.add(new LumpSpend(Boolean.TRUE.equals(m.getValueAt(r, 0)), (int) yr, (int) a, desc));
+            }
+            if (err == null) {
+                list.sort(java.util.Comparator.comparingInt(LumpSpend::year));
+                lumpList = list;
+                refreshLumpSummary();
+                checkInputsStale();
+                return;
+            }
+            JOptionPane.showMessageDialog(this, err, "Planned lump expenses", JOptionPane.WARNING_MESSAGE);
+        }
+    }
+
+    /** The Lump spend cell's tooltip, on the Pro PoS and Guyton-Klinger tables alike. `reserve` is what
+     *  the cash reserve paid toward the year (0 on the GK tab, which has none). */
+    private String lumpCellTip(int calYear, double infl, int net, int draw, int tax, int rmd, int unpaid,
+                               int reserve, boolean gk) {
+        if (net <= 0) return null;
+        double d = showRealDollars ? infl : 1.0;
+        long drawn = Math.round(draw / d), paid = Math.round((net - unpaid) / d);
+        SimInputs in = lastResults.inp;
+        StringBuilder sb = new StringBuilder("<html><b>Lump spend -- one-time costs planned for ")
+                .append(calYear).append("</b><br>");
+        for (LumpSpend l : in.lumps)
+            if (l.year() == calYear && in.lumpCounts(l))
+                sb.append("&nbsp;&nbsp;").append(l.desc().isEmpty() ? "(no description)" : htmlText(l.desc()))
+                        .append(":&nbsp;").append(CURRENCY.format(l.amount())).append(" in ")
+                        .append(in.baseYear).append(" dollars<br>");
+        sb.append("&nbsp;&nbsp;This year's cost, after inflation (x ").append(String.format("%.3f", infl))
+                .append("):&nbsp;<b>").append(CURRENCY.format(net)).append("</b><br><br>")
+                .append("<b>How it is paid</b>").append(showRealDollars ? " (today's $)" : "").append("<br>")
+                .append("&nbsp;&nbsp;Extra withdrawal, inside Actual wd:&nbsp;")
+                .append(CURRENCY.format(drawn)).append("<br>");
+        // An RMD larger than the planned withdrawal pays the lump first (Bob, Dec 24).
+        if (rmd > 0) sb.append("&nbsp;&nbsp;&nbsp;&nbsp;<i>").append(CURRENCY.format(Math.round(rmd / d)))
+                .append(gk ? " of it is covered by the RMD beyond the planned withdrawal,<br>"
+                        + "&nbsp;&nbsp;&nbsp;&nbsp;which is taxed anyway, so it pays first and adds no tax (Assumptions 7e)</i><br>"
+                        : " of it is RMD beyond the planned withdrawal: already withdrawn and<br>"
+                        + "&nbsp;&nbsp;&nbsp;&nbsp;taxed, so it paid first instead of going to savings (Assumptions 7e)</i><br>");
+        sb.append("&nbsp;&nbsp;- tax on that withdrawal, inside Tax (est):&nbsp;")
+                .append(CURRENCY.format(tax > 0 ? drawn - paid : 0)).append("<br>")
+                .append(unpaid > 0 ? "&nbsp;&nbsp;= paid toward the lump:&nbsp;<b>" : "&nbsp;&nbsp;= Lump spend:&nbsp;<b>")
+                .append(CURRENCY.format(paid)).append("</b><br><br>");
+        if (unpaid > 0) sb.append("<b>The portfolio ran out:</b> ").append(CURRENCY.format(Math.round(unpaid / d)))
+                .append(reserve > 0 ? " of this lump was left for the cash<br>reserve to pay, as far as it could (see Total income).<br>"
+                        : " of this lump is unpaid and shows in<br>Surplus/gap.<br>")
+                .append("The money comes from Traditional first, then Roth.<br>");
+        else sb.append("The money comes from Traditional first, then Roth. The extra withdrawal<br>")
+                .append("pays for the lump and its own tax, so the lump does not change this<br>")
+                .append("year's Surplus/gap.<br>");
+        return sb.append("List: Planned Lump Expenses card.</html>").toString();
+    }
+
+    private static final String LUMP_HEADER_TIP = "<html><b>Lump spend</b> -- one-time costs planned for the year (Planned<br>"
+            + "Lump Expenses card), grown with inflation. The tax on the withdrawal<br>"
+            + "that pays for them is in Tax (est), and the whole withdrawal is in<br>"
+            + "Actual wd.</html>";
+
+    /** " + Lump spend" for the tooltips that spell out Total spend, while the column shows. */
+    private String plusLump() { return proLumpCol ? " + Lump spend" : ""; }
+
+    /** The Actual wd header tooltips' line about lumps, while the column shows. */
+    private String lumpWdLine() {
+        return proLumpCol ? "In a year with a planned lump expense it also includes the lump and the<br>"
+                + "tax on the withdrawal that pays it (see the Lump spend column).<br>" : "";
+    }
+
+    /** Tax (est) cell tooltips: the part of the year's tax a lump's withdrawal caused. */
+    private static String lumpTaxLine(int lumpTax, double d) {
+        return lumpTax <= 0 ? "" : "&nbsp;&nbsp;&nbsp;&nbsp;<i>Includes " + CURRENCY.format(Math.round(lumpTax / d))
+                + " on this year's lump withdrawal.</i><br>";
+    }
+
+    /** The Guyton-Klinger table shows its Lump spend column only when the run has a lump. */
+    private void showGkLumpColumn(boolean show) {
+        javax.swing.table.TableColumnModel cm = tblGk.getColumnModel();
+        int at = tblGk.convertColumnIndexToView(GK_COL_LUMP);
+        if (show == (at >= 0)) return;
+        if (show) {
+            cm.addColumn(gkLumpColumn);
+            cm.moveColumn(cm.getColumnCount() - 1, tblGk.convertColumnIndexToView(13) + 1);   // after Medical
+        } else cm.removeColumn(gkLumpColumn);
+    }
+
+    /** The Pro PoS table's model columns in the order shown: Lump spend after Medical, and only
+     *  when the run has a lump. */
+    private List<Integer> proColumnOrder() {
+        List<Integer> order = new ArrayList<>();
+        for (int mi = 0; mi < tblProModel.getColumnCount(); mi++) {
+            if (mi != COL_LUMP) order.add(mi);
+            if (mi == 12 && proLumpCol) order.add(COL_LUMP);
+        }
+        return order;
+    }
+
+    /** v4 2026-12-24 (Q69): the Conv Tax tooltip's federal and state parts and, when the conversion
+     *  pays its own tax, the withholding rates that cover them. Form W-4R takes whole percents;
+     *  Arizona's A-4P takes steps of 0.5%. A rate up to 0.05 points past a step is not rounded up. */
+    private String convTaxSplitHtml(EnhRow er, double d, boolean holdingPays) {
+        if (er.conversion <= 0) return "";
+        TaxEngine.StateTaxProfile st = TaxEngine.stateProfile(lastResults.inp.stateCode);
+        double fedPct = 100.0 * (er.convTax - er.convTaxState) / er.conversion;
+        double stPct  = 100.0 * er.convTaxState / er.conversion;
+        long all = Math.round(er.convTax / d), state = Math.round(er.convTaxState / d);
+        String html = "&nbsp;&nbsp;&nbsp;&nbsp;Federal part:&nbsp;" + CURRENCY.format(all - state)
+                + String.format(" (%.1f%% of the conversion)<br>", fedPct)
+                + "&nbsp;&nbsp;&nbsp;&nbsp;" + st.displayName + " part:&nbsp;" + CURRENCY.format(state)
+                + String.format(" (%.1f%%)<br>", stPct);
+        if (holdingPays) return html;
+        return html + "<br><b>To pay it by withholding from the conversion:</b><br>"
+                + String.format("&nbsp;&nbsp;Federal, IRS Form W-4R (whole percents only):&nbsp;<b>%.0f%%</b><br>",
+                Math.max(0, Math.ceil(fedPct - 0.05)))
+                + ("AZ".equals(lastResults.inp.stateCode)
+                ? String.format("&nbsp;&nbsp;Arizona, Form A-4P (steps of 0.5%%):&nbsp;<b>%.1f%%</b><br>",
+                Math.max(0, Math.ceil((stPct - 0.05) * 2) / 2)) : "")
+                + "&nbsp;&nbsp;Rates are rounded up. IRMAA is not included (billed two years later).<br>";
     }
 
     // v1 2026-10-19 (L1): Annual Spending card title = the simulation-start year,
@@ -19924,7 +20663,8 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
     //  MAIN
     // ========================================================================
     /**
-     * v11 2026-09-27: run the SS batch with no GUI. Returns a process exit code.
+     * v11 2026-09-27: run the SS batch from a terminal. Returns a process exit code. v4 2026-12-24
+     * (Q70): it needs a screen -- the program's window is open while the batch runs.
      *
      * Builds the frame off-screen so every input control exists and the scenario
      * loader can populate it exactly as it would interactively, then drives the
@@ -19965,8 +20705,8 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
     }
 
     public static void main(String[] args) {
-        // v11 2026-09-27: headless batch. `--batch <scenario.properties>` loads a saved
-        // scenario, runs the SS batch against it with no GUI, and writes the same
+        // v11 2026-09-27: terminal batch. `--batch <scenario.ilscen>` loads a saved
+        // scenario, runs the SS batch against it, and writes the same
         // incremental CSV the tab reads. One jar, one engine -- deliberately NOT a
         // second application, because a second copy of simulatePro would drift from
         // this one and the zero-diff gate exists precisely to stop that.
