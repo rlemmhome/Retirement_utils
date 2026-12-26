@@ -1,6 +1,6 @@
 // ==============================================================
 // RiskBased_OptSocSec_v4.java
-// Last modified: Thursday, December 24, 2026 at 8:51 PM MST (UTC-7)
+// Last modified: Saturday, December 26, 2026 at 10:04 AM MST (UTC-7)
 // ==============================================================
 package com.hiflite.riskbased_optsocsec;
 
@@ -115,7 +115,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
     // "Last modified" line on each edit.
     private static final String APP_NAME = "Retirement Cash-Flow and PoS Simulator";
     private static final String APP_VERSION = "v4";
-    private static final String BUILD_STAMP = "Thursday, December 24, 2026 at 8:51 PM MST (UTC-7)";
+    private static final String BUILD_STAMP = "Saturday, December 26, 2026 at 10:04 AM MST (UTC-7)";
     // v4 2026-12-24 (Q68): on-screen text no longer carries the old internal generation tags (v1-v12),
     // which read like app versions; dates stay ("since 2026-10-11"). Do not add new ones to labels,
     // tooltips or Assumptions. The tags in code comments are history and stay.
@@ -324,6 +324,8 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
     private static final int COL_CONV_TAX  = 26;   // v3 (was 25; +1 for MAGI)
     private static final int COL_LUMP      = 32;   // v4 2026-12-24 (Q67): last in the model, shown after Medical
     private static final int GK_COL_LUMP   = 24;   // v4 2026-12-24 (Q67): the same on the Guyton-Klinger table
+    /** v4 2026-12-26 (Q74): the red of a negative Surplus/gap or Portfolio Chg, kept when its row is selected. */
+    private static final Color NEGATIVE_FG = new Color(180, 30, 30);
 
     // v3 2026-12-06 (Q61): the Conv Tax cell warning, shown only when the settings let a
     // conversion pass an IRMAA cliff. A red frame (a one-cell table on a red ground: Swing's
@@ -638,6 +640,22 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
     private final java.util.Set<Integer> proProtectedCols =
             new java.util.TreeSet<>(java.util.Arrays.asList(0, 1)); // User Age, Cal yr
     private static final int PRO_RATE_DRIFT_COL = 6;   // engine-hidden, never in picker
+    /** Pro PoS opening column widths, by model index. v4 2026-12-26 (Q72): a constant, so a column that
+     *  comes back into view gets its own width too. */
+    private static final int[] PRO_COL_WIDTHS = {
+            70, 55, 120, 125, 105, 68,  // 0-5 (User Age was 55: its title did not fit)
+            90,                          // 6 alert
+            75, 80, 72, 90,             // 7-10
+            72, 72, 78,                 // 11-13
+            88, 95, 85,                 // 14-16
+            72,                         // 17
+            80, 85, 90, 85,             // 18-21
+            90,                         // 22
+            80, 95, 90, 90,             // 23-26 (IRMAA, MAGI v7, Roth Conv, Conv Tax)
+            100, 100, 100,               // 27-29 (v6 Trad Bal, Roth Bal, Money Mkt)
+            85, 95,                      // 30 31 (v6 Spend mult, SS bridge)
+            90                           // 32 Lump spend (Q67)
+    };
 
     /**
      * v11 2026-09-27: the ONE rule for normalising the column sets, shared by the picker's OK
@@ -3713,6 +3731,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
         tblPro.setGridColor(new Color(220, 220, 215));
         tblPro.setShowGrid(true);
         tblPro.setSelectionBackground(new Color(210, 230, 250));
+        tblPro.setSelectionForeground(Color.BLACK);   // v4 2026-12-26 (Q74): Nimbus uses white
         tblPro.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
         // v3 2026-12-06 (Q61): a click on a Conv Tax cell that shows the IRMAA warning opens
         // the Assumptions 7d paragraph it points to. A tooltip cannot be clicked, so the cell is
@@ -3728,22 +3747,8 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
             }
         });
 
-        int[] cw = {
-                55, 55, 120, 125, 105, 68,  // 0-5
-                90,                          // 6 alert
-                75, 80, 72, 90,             // 7-10
-                72, 72, 78,                 // 11-13
-                88, 95, 85,                 // 14-16
-                72,                         // 17
-                80, 85, 90, 85,             // 18-21
-                90,                         // 22
-                80, 95, 90, 90,             // 23-26 (IRMAA, MAGI v7, Roth Conv, Conv Tax)
-                100, 100, 100,               // 27-29 (v6 Trad Bal, Roth Bal, Money Mkt)
-                85, 95,                      // 30 31 (v6 Spend mult, SS bridge)
-                90                           // 32 Lump spend (Q67)
-        };
-        for (int i = 0; i < cw.length && i < tblPro.getColumnCount(); i++)
-            tblPro.getColumnModel().getColumn(i).setPreferredWidth(cw[i]);
+        for (int i = 0; i < PRO_COL_WIDTHS.length && i < tblPro.getColumnCount(); i++)
+            tblPro.getColumnModel().getColumn(i).setPreferredWidth(PRO_COL_WIDTHS[i]);
 
         // v9: the Rate drift column (model index 6) is hidden by
         // applyProColumnVisibility(), called once the panel is assembled, along
@@ -4131,10 +4136,13 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                     } else if ((col == 18 || col == 19) && er.rmdOverage > 0) {
                         c.setBackground(AMBER_BG); c.setForeground(AMBER_FG);
                     } else if (col == COL_SURPLUS) {
-                        c.setForeground(s.startsWith("-") ? new Color(180, 30, 30) : new Color(59, 109, 17));
+                        c.setForeground(s.startsWith("-") ? NEGATIVE_FG : new Color(59, 109, 17));
                     } else if (col == COL_BAL_DELTA) {
-                        c.setForeground(s.startsWith("-") ? new Color(180, 30, 30) : new Color(59, 109, 17));
+                        c.setForeground(s.startsWith("-") ? NEGATIVE_FG : new Color(59, 109, 17));
                     }
+                } else if (sel && (col == COL_SURPLUS || col == COL_BAL_DELTA)
+                        && v != null && v.toString().startsWith("-")) {
+                    c.setForeground(NEGATIVE_FG);   // Q74
                 }
                 ((JLabel) c).setHorizontalAlignment(col <= 1 ? LEFT : RIGHT);
                 return c;
@@ -4183,7 +4191,10 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
             Object id = tc.getIdentifier();
             int mi = (id instanceof Integer) ? (Integer) id
                     : tblPro.convertColumnIndexToModel(v);
-            widthByModel.put(mi, tc.getWidth());
+            // v4 2026-12-26 (Q72, Finding 24): the preferred width, not getWidth() -- that is still
+            // Swing's 75 until the table is first laid out. A column dragged by hand keeps its width:
+            // Swing copies it to the preferred width.
+            widthByModel.put(mi, tc.getPreferredWidth());
         }
 
         // Remove all current view columns.
@@ -4199,9 +4210,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
             javax.swing.table.TableColumn tc = new javax.swing.table.TableColumn(mi);
             tc.setIdentifier(Integer.valueOf(mi));
             tc.setHeaderValue(tblProModel.getColumnName(mi));
-            Integer w = widthByModel.get(mi);
-            if (w == null && mi == COL_LUMP) w = 90;   // Q67: it was not in the view to keep a width
-            if (w != null && w > 0) tc.setPreferredWidth(w);
+            tc.setPreferredWidth(widthByModel.getOrDefault(mi, PRO_COL_WIDTHS[mi]));   // not in view: its opening width
             cm.addColumn(tc);
         }
         tblPro.getTableHeader().repaint();
@@ -7307,6 +7316,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
         tblOpt.setShowGrid(true);
         tblOpt.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
         tblOpt.setSelectionBackground(new Color(190, 220, 255));
+        tblOpt.setSelectionForeground(Color.BLACK);   // v4 2026-12-26 (Q74): Nimbus uses white
 
         // v11: 130 for "Why" inserted at OCOL_WHY -- wide enough for
         // "slow-go -$10,778" without truncation.
@@ -7710,6 +7720,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
         tblStress.setShowGrid(true);
         tblStress.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
         tblStress.setSelectionBackground(new Color(190, 220, 255));
+        tblStress.setSelectionForeground(Color.BLACK);   // v4 2026-12-26 (Q74): Nimbus uses white
 
         int[] cw = { 220, 70, 110, 150, 90, 130, 120, 130, 90 };   // v1 2026-10-23 (Q5): all nine columns
         for (int i = 0; i < cw.length && i < tblStress.getColumnCount(); i++)
@@ -16323,6 +16334,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
         tblGk.setGridColor(new Color(220, 220, 215));
         tblGk.setShowGrid(true);
         tblGk.setSelectionBackground(new Color(210, 230, 250));
+        tblGk.setSelectionForeground(Color.BLACK);   // v4 2026-12-26 (Q74): Nimbus uses white
         tblGk.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
 
         // col widths -- col 6 hidden
@@ -16496,6 +16508,9 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
             @Override public Component getTableCellRendererComponent(
                     JTable t, Object v, boolean sel, boolean foc, int row, int col) {
                 Component c = super.getTableCellRendererComponent(t, v, sel, foc, row, col);
+                // v4 2026-12-26 (Finding 26): 'col' arrives as a VIEW index; the tests below use MODEL
+                // indices. They differ once the Lump spend column shows after Medical.
+                col = t.convertColumnIndexToModel(col);
                 if (!sel && lastResults != null && lastResults.gkResults != null) {
                     List<GkRow> rows = lastResults.gkResults.rows;
                     boolean goGo      = row < rows.size() && rows.get(row).goGoActive;
@@ -16533,11 +16548,14 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                         }
                     } else if (col == 17) {
                         String s = v == null ? "" : v.toString();
-                        c.setForeground(s.startsWith("-") ? new Color(180,30,30) : new Color(59,109,17));
+                        c.setForeground(s.startsWith("-") ? NEGATIVE_FG : new Color(59,109,17));
                     } else if (col == 23) {
                         String s = v == null ? "" : v.toString();
-                        c.setForeground(s.startsWith("-") ? new Color(180,30,30) : new Color(59,109,17));
+                        c.setForeground(s.startsWith("-") ? NEGATIVE_FG : new Color(59,109,17));
                     }
+                } else if (sel && (col == 17 || col == 23)
+                        && v != null && v.toString().startsWith("-")) {
+                    c.setForeground(NEGATIVE_FG);   // Q74
                 }
                 ((JLabel) c).setHorizontalAlignment(col <= 1 ? LEFT : RIGHT);
                 return c;
@@ -20689,7 +20707,10 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
             else SwingUtilities.invokeAndWait(build);
             if (boom[0] != null) throw boom[0];
             RiskBased_OptSocSec_v4 app = holder[0];
-            app.loadScenarioFromFile(f, null, null);
+            // v4 2026-12-26 (Q71, Finding 25): load on the event thread, behind the start-up steps the
+            // window queued. One of them sets the default life expectancies; loaded from this
+            // thread, the plan's own could be overwritten.
+            SwingUtilities.invokeAndWait(() -> app.loadScenarioFromFile(f, null, null));
             System.out.println("results  : " + batchFile().getAbsolutePath());
             System.out.println("           (the plan fingerprint is printed when the batch starts)");
             System.out.println("           the GUI shows it in a copyable field beside Run SS Optimizer");

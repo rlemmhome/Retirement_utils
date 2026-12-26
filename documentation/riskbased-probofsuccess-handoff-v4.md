@@ -1,4 +1,4 @@
-# RiskBased_ProbOfSuccess handoff -- v4 (started Dec 24, 2026, 4:51 PM MST; updated Dec 24, 2026, 9:20 PM MST)
+# RiskBased_ProbOfSuccess handoff -- v4 (started Dec 24, 2026, 4:51 PM MST; updated Dec 26, 2026, 10:41 AM MST)
 
 Start here for `RiskBased_OptSocSec_v4`. The v3 history (Q60-Q66, Findings 17-22, every v3 build) is in
 `claude/riskbased-probofsuccess-handoff-v3.md`; the v2 history (Q18-Q59, Findings 1-16) is in
@@ -13,7 +13,8 @@ it to git under the same name each time.
 
 | Build | Stamp | SHA-256 | Lines |
 |---|---|---|---|
-| **v4 current** `RiskBased_OptSocSec_v4.java` (Q67, Q69, Q70) | Thursday, December 24, 2026 at 8:51 PM MST (UTC-7) | 7b9ca5076ca948d82c810196bfe57b531af1bfd57de669ce2f47ab74d6c43319 | 20,836 |
+| **v4 current** `RiskBased_OptSocSec_v4.java` (Q71, Q72, Q74) | Saturday, December 26, 2026 at 10:04 AM MST (UTC-7) | fb24684ef750259fa7039a04e1323746d35fa2946e8d8515575ef874bc96c000 | 20,857 |
+| Q67, Q69, Q70 | Thursday, December 24, 2026 at 8:51 PM MST | 7b9ca5076ca948d82c810196bfe57b531af1bfd57de669ce2f47ab74d6c43319 | 20,836 |
 | v4 start + Q68 | Thursday, December 24, 2026 at 5:44 PM MST | 2ba7059c546ba0f58a86c1e2046718461ccfcf778c56ecc021a96d18280315ba | 20,096 |
 | v4 start (rename only) | Thursday, December 24, 2026 at 4:34 PM MST | 7efdb8e5a4fc3622d9cc4af8e6ed78efe661e8e86853bdfda473baf1499a2445 | 20,095 |
 | **v3 release (frozen)** `RiskBased_OptSocSec_v3.java` (Q60-Q66) | Wednesday, December 9, 2026 at 1:59 PM MST | fee7fb7c86fcd4847d2ba1b63a79ffedc1c87f1000993d4af00337e305d27464 | 20,095 |
@@ -26,8 +27,8 @@ it to git under the same name each time.
 - Keep the header "Last modified" line (line 3) and `BUILD_STAMP` (line 118) identical; the stamp is the build time in
   Phoenix time. Never stamp a scratch or kit file with a future time (check `date` right before writing a stamp).
 - Change markers: existing `// v2 2026-...` and `// v3 2026-...` markers stay; new ones read `// v4 2026-MM-DD (Qnn)`.
-- Numbering continues: next queue item **Q71** (Q67 = lumpy spending, Q68 = old version tags, Q69 = Conv Tax split,
-  Q70 = Finding 15 text), next finding **26**. Q71 is free: Finding 25's fix would take it if Bob agrees.
+- Numbering continues: next queue item **Q75** (Q71 = Finding 25, Q72 = Finding 24, Q73 = file split,
+  Q74 = selected-row text), next finding **27**.
 - The JAR is named after the main class: `RiskBased_OptSocSec_v4.jar`. In IntelliJ the v4 artifact needs its own
   MANIFEST.MF (e.g. `manifests/v4`), Main-Class `com.hiflite.riskbased_optsocsec.RiskBased_OptSocSec_v4`.
 
@@ -56,6 +57,32 @@ it to git under the same name each time.
 ### Agreed, not built
 
 Nothing.
+
+**Proposed, not agreed: Q73, file split** (Bob asked Dec 24, 11:41 PM). Four files: engine and its data about 3,000 lines, TaxEngine 1,600, Assumptions
+text 2,400, main file 13,800. Its own build, after the others, nothing else in it. New top-level classes need the `_v4` ending, because v5 would share the
+package. The screens share about 240 fields, so they stay together. No outside libraries (about 300 of 20,836 lines are generic).
+
+### Built Dec 26, 2026 (10:04 AM) -- Q71 `--batch` ages, Q72 Pro PoS column widths, Q74 selected-row text, Finding 26
+
+Agreed Dec 24 (Q71, Q72) and Dec 26, 9:46 AM (Q74: choice B, all four tables; "regenerate"). No plan number and no on-screen wording changes.
+
+- **Q71 (closes Finding 25).** `runHeadlessBatch` loads the scenario with `SwingUtilities.invokeAndWait`, so it runs after the start-up steps the window
+  queued; the default life expectancies can no longer overwrite the plan's.
+- **Q72 (closes Finding 24).** The widths are a constant, `PRO_COL_WIDTHS`; `applyProColumnVisibility` keeps each column's PREFERRED width (getWidth is
+  Swing's 75 until the first layout) and gives a column that comes back into view its own width. User Age is 70 instead of the intended 55, because its title
+  did not fit. The table is 2,275 px wide with Bob's columns (was 1,950). Titles still cut, as before: Portfolio bal (50th%), Annuity/Pen/Mil, Combined
+  RMD, -> Savings (year), Cash reserve (total).
+- **Q74.** `setSelectionForeground(Color.BLACK)` on tblPro, tblGk, tblOpt and tblStress; both light blues unchanged. On Pro PoS and GK a negative Surplus/gap or
+  Portfolio Chg stays red (`NEGATIVE_FG`) in the selected row. The SS Optimizer and Stress Test tables have no red figures, so their row is all black.
+- **Finding 26, from the 8:51 PM build (Q67), fixed here.** With Lump spend showing, the GK cell colors sat one column to the right of their figures (Surplus/gap
+  not colored, Infl factor green or red, and so on). Its renderer now turns the view column into the model column, as the Pro PoS one does. Only plans
+  with a lump were affected; no figure was wrong.
+
+**Verification:** 21 warnings, same kinds; ASCII-clean; SCORER_VERSION stays 26; harness A-S byte-identical. mdiff: only the four table builders, the Pro and GK
+cell renderers, `applyProColumnVisibility`, `runHeadlessBatch`, the two constants and the stamp users. GuiQ74 21/21 (every selected cell black or red, at least
+5.2 to 1); BatchSlow PASS; the 8:51 PM build fails both. GuiQ67 49/49, LumpTie 107/107; 26 older tests give exactly their known counts. All 1,409
+on-screen text lines, the SS Optimizer fingerprints of both plans, OptRunSeed, GuiQ26, GuiQ29, GuiQ34, GuiQ66 and PartQ25 are the same as on the 8:51 PM build.
+Real 2x pictures checked.
 
 ### Built Dec 24, 2026 (8:51 PM) -- Q67 planned lump expenses, Q69 Conv Tax split, Q70 terminal batch text
 
@@ -133,8 +160,8 @@ identical; GuiQ66 8/8 on v4; the SS Optimizer fingerprints of the Nov 19 and Dec
 | Finding 1 | GK engine draws the SS bridge; not checked for the Q19 unpaid-draw pattern. Bob: leave for now. |
 | Finding 2 | Spouse counted as a Medicare enrollee for the whole year she turns 65, so IRMAA can be overstated that year. Bob: leave for now. |
 | Finding 15 | CORRECTED Dec 24, 2026: `--batch` works when there is a screen (tested on v4 and the v3 release: runs to the end, exit code 0, the program window is open meanwhile) and stops with HeadlessException only without one. The Nov 25 finding ("fails in every build") came from tests with no display. Not tested on Bob's desktop. CLOSED by Q70 (text). |
-| Finding 24 | Cosmetic, on every build checked (v4 5:44 PM and 8:51 PM): the Pro PoS table opens with every column 75 px wide, so Portfolio bal reads "$1,950,...". The intended widths (120 for Portfolio bal) are set, then lost when `applyProColumnVisibility()` runs before the table is laid out (it reads getWidth, not the preferred width). Reported to Bob Dec 24; no fix requested yet. |
-| Finding 25 | Old bug, found Dec 24, 2026 after the 8:51 PM build was frozen; on the 5:44 PM build too (1 of 25 loads) and in 3 of 9 `--batch` runs of the lump plan on the 8:51 PM build. `--batch` sometimes scores the plan with the wrong life expectancies (seen: spouse 87 instead of 95, so 29 plan years instead of 31 and another PASS/fail). Cause: `runHeadlessBatch` loads the scenario on the main thread while the window's own start-up step (`updatePlanAgeDefaults`, queued in `buildInputPanel`) is still waiting on the event thread and then overwrites the loaded ages. The program itself is safe: a person loads long after that step. A wrong run is saved under another fingerprint, so the program never shows it as this plan's result. Fix (not agreed yet): load inside `SwingUtilities.invokeAndWait`, after the queued steps. Kit test: BatchLoad. |
+| Finding 24 | Cosmetic, on every build checked (v4 5:44 PM and 8:51 PM): the Pro PoS table opens with every column 75 px wide, so Portfolio bal reads "$1,950,...". The intended widths (120 for Portfolio bal) are set, then lost when `applyProColumnVisibility()` runs before the table is laid out (it reads getWidth, not the preferred width). CLOSED by Q72 (Dec 26). |
+| Finding 25 | Old bug, found Dec 24, 2026 after the 8:51 PM build was frozen; on the 5:44 PM build too (1 of 25 loads) and in 3 of 9 `--batch` runs of the lump plan on the 8:51 PM build. `--batch` sometimes scores the plan with the wrong life expectancies (seen: spouse 87 instead of 95, so 29 plan years instead of 31 and another PASS/fail). Cause: `runHeadlessBatch` loads the scenario on the main thread while the window's own start-up step (`updatePlanAgeDefaults`, queued in `buildInputPanel`) is still waiting on the event thread and then overwrites the loaded ages. The program itself is safe: a person loads long after that step. A wrong run is saved under another fingerprint, so the program never shows it as this plan's result. CLOSED by Q71 (Dec 26). Kit test: BatchSlow. |
 | Finding 21 | Test display only (window growth under Xvfb after a font change); Bob's desktop unaffected. Testing note. |
 | Q41 | Puerto Rico in the Tax Engine state list, for Bob's friend: sized Nov 17, not agreed (details in the old handoff). |
 | Plan notes | `claude/plan-notes-manual-actions.md`: (1) stop conversions by hand with about $65,000-$80,000 left in Traditional (manual, last year only; not to be automated); (2) Nov 28 fill-setting sweep -- keep top of 22% + IRMAA Standard; (3) $10,000 conversion buffer. |
@@ -177,6 +204,7 @@ nominal of each conversion in the torpedo zone); 2043-2057 below the cap (20-32%
   For Q67/Q69 filter `lump|convTaxState`.
 - **Lump spend column (Q67).** Model column 32 on Pro PoS (`COL_LUMP`), shown right after Medical through `proColumnOrder`; model column 24
   on GK (`GK_COL_LUMP`). It is the last model column, so code and tests that use the old column numbers still work.
+- **Renderers get VIEW columns.** `getTableCellRendererComponent` passes the view index; convert it before testing column numbers (Finding 26).
 - **`fanYearGap` has 20 parameters** and `tableYearGap` two more than before Q67; a test that calls them by reflection must pass
   `lumpTrad, lumpNet` (0, 0 = no lump).
 - **Loading a plan in code (Finding 25).** The window queues start-up steps that reset both life expectancies. Load in a second event-thread
@@ -209,15 +237,17 @@ nominal of each conversion in the torpedo zone); 2043-2057 below the cap (20-32%
 
 ## 5. Verifying a build
 
-- Test kit `riskbased_probofsuccess_testkit_20261224c.tar.gz` (sent to Bob Dec 24, after the 8:51 PM build, to add to the Project; workspace copy
-  /home/claude/kit5). Default class v4 (`APPCLASS=..._v3` for v3); zero-diff baseline `out/v4base_A..S.txt` from the 8:51 PM build (A-Q without the
-  `lump*` and `convTaxState` fields equal the v3 kits' `v3base_*`). New in it: LumpTie, LumpRun, GuiQ67, ShotQ67, harness scenarios R and S, BatchLoad (Finding 25). From the b kit: GuiQ68 (every on-screen text, old build vs new), OptRunSeed (OptRun with Re-randomize off), GuiQ59 follows the version of the class
+- Test kit `riskbased_probofsuccess_testkit_20261226.tar.gz` (sent to Bob Dec 26, after the 10:04 AM build, to add to the Project; workspace copy
+  /home/claude/kit5). Default class v4 (`APPCLASS=..._v3` for v3); zero-diff baseline `out/v4base_A..S.txt` from the Dec 24, 8:51 PM build, still valid (A-Q without the
+  `lump*` and `convTaxState` fields equal the v3 kits' `v3base_*`). **New: `results/` holds what every GUI test printed on the Dec 26 build, and
+  `run_suite.sh` runs the whole set on a new build and saves it the same way. Compare the two folders; do not run the old build again.** `ONLY='GuiQ7|Batch'`
+  picks tests. Also new: GuiQ74, BatchSlow. From the Dec 24 kits: LumpTie, LumpRun, GuiQ67, ShotQ67, harness scenarios R and S, BatchLoad, GuiQ68 (every on-screen text, old build vs new), OptRunSeed (OptRun with Re-randomize off), GuiQ59 follows the version of the class
   under test, mdiff.py compares builds of different versions. It holds everything the earlier kits do. README lists the
   GUI tests and which older ones fail on every build. `run_gui.sh <classes> <Test> [java opts] [-- args]`, `GUI_HOME=<dir>` to
   keep one home across runs. GuiQ65 copies files into /tmp/q65: run one at a time.
 - Workspace setup: `apt-get update`, then `apt-get install -y openjdk-25-jdk` (the FULL package -- the
   `-headless` package has no libawt_xawt and every GUI test then fails with HeadlessException). The workspace has
-  2 CPUs: 25 GUI tests x 2 builds took about 50 minutes.
+  2 CPUs: the whole set took 17 minutes on one build (Dec 26), two tests at a time.
 - Bob's plan files: "near 1.95M mult 17 13 great candidate" (seen in his Dec 10 screenshot only; file not attached), "near 1.95M
   mult 19 13 great candidate" (saved Dec 8, 2026; go-go 1.9, SS user 2030-04, spouse 2028-10; 2027 tax set; $10,000 buffer),
   "near 1.9M mult 18 13 great candidate" (Nov 19). He tries many scenarios and attaches a file when needed.
