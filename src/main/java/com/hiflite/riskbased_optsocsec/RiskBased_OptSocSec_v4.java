@@ -1,6 +1,6 @@
 // ==============================================================
 // RiskBased_OptSocSec_v4.java
-// Last modified: Saturday, December 26, 2026 at 10:04 AM MST (UTC-7)
+// Last modified: Sunday, December 27, 2026 at 2:35 PM MST (UTC-7)
 // ==============================================================
 package com.hiflite.riskbased_optsocsec;
 
@@ -115,7 +115,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
     // "Last modified" line on each edit.
     private static final String APP_NAME = "Retirement Cash-Flow and PoS Simulator";
     private static final String APP_VERSION = "v4";
-    private static final String BUILD_STAMP = "Saturday, December 26, 2026 at 10:04 AM MST (UTC-7)";
+    private static final String BUILD_STAMP = "Sunday, December 27, 2026 at 2:35 PM MST (UTC-7)";
     // v4 2026-12-24 (Q68): on-screen text no longer carries the old internal generation tags (v1-v12),
     // which read like app versions; dates stay ("since 2026-10-11"). Do not add new ones to labels,
     // tooltips or Assumptions. The tags in code comments are history and stay.
@@ -640,22 +640,6 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
     private final java.util.Set<Integer> proProtectedCols =
             new java.util.TreeSet<>(java.util.Arrays.asList(0, 1)); // User Age, Cal yr
     private static final int PRO_RATE_DRIFT_COL = 6;   // engine-hidden, never in picker
-    /** Pro PoS opening column widths, by model index. v4 2026-12-26 (Q72): a constant, so a column that
-     *  comes back into view gets its own width too. */
-    private static final int[] PRO_COL_WIDTHS = {
-            70, 55, 120, 125, 105, 68,  // 0-5 (User Age was 55: its title did not fit)
-            90,                          // 6 alert
-            75, 80, 72, 90,             // 7-10
-            72, 72, 78,                 // 11-13
-            88, 95, 85,                 // 14-16
-            72,                         // 17
-            80, 85, 90, 85,             // 18-21
-            90,                         // 22
-            80, 95, 90, 90,             // 23-26 (IRMAA, MAGI v7, Roth Conv, Conv Tax)
-            100, 100, 100,               // 27-29 (v6 Trad Bal, Roth Bal, Money Mkt)
-            85, 95,                      // 30 31 (v6 Spend mult, SS bridge)
-            90                           // 32 Lump spend (Q67)
-    };
 
     /**
      * v11 2026-09-27: the ONE rule for normalising the column sets, shared by the picker's OK
@@ -2700,6 +2684,8 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
             showRealDollars = tglDollars.isSelected();
             tglDollars.setText(showRealDollars ? "Showing: Today's $ (real)" : "Showing: Future $ (nominal)");
             if (lastResults != null) updateUI(lastResults);
+            fitColumns(tblPro, true);   // v4 2026-12-27 (Q77): the new amounts can be wider
+            fitColumns(tblGk, true);
             // v9: the SS Optimizer's floors and columns are computed in the dollar
             // mode active at scan time, so we do NOT re-render cached optimizer rows
             // on toggle (that would relabel stale numbers). Flip the toggle, then
@@ -3747,13 +3733,10 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
             }
         });
 
-        for (int i = 0; i < PRO_COL_WIDTHS.length && i < tblPro.getColumnCount(); i++)
-            tblPro.getColumnModel().getColumn(i).setPreferredWidth(PRO_COL_WIDTHS[i]);
-
         // v9: the Rate drift column (model index 6) is hidden by
         // applyProColumnVisibility(), called once the panel is assembled, along
         // with any user-chosen hidden columns. The value stays in the MODEL so
-        // every tooltip case, width entry and row-builder position keeps its
+        // every tooltip case and row-builder position keeps its
         // number. The signal it carried lives as colour on the Wd % number.
 
         // Header tooltips -- override getToolTipText directly for reliable per-column display
@@ -4156,7 +4139,10 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
         javax.swing.JButton btnCols = new javax.swing.JButton("Columns\u2026");
         btnCols.setToolTipText("<html>Choose which Pro PoS columns to show.<br>"
                 + "<b>Protect</b> locks a column's current setting, shown or hidden.<br>"
-                + "Saved into the scenario file.</html>");
+                + "Saved into the scenario file.<br><br>"
+                + "<b>Column widths:</b> drag the right edge of a column title to resize the<br>"
+                + "column, or double-click the edge to fit its title and amounts. Each run<br>"
+                + "fits all columns again. This works on all four result tables.</html>");   // v4 2026-12-27 (Q77)
         btnCols.addActionListener(e -> showProColumnPicker());
         JPanel bar = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 4, 2));
         bar.add(btnCols);
@@ -4168,7 +4154,58 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
         // v9: apply the initial visibility (this also performs the engine-hidden
         // Rate drift removal, replacing the old manual removeColumn call).
         applyProColumnVisibility();
+        fitColumns(tblPro, false);   // v4 2026-12-27 (Q77)
+        fitOnDoubleClick(tblPro);
         return wrap;
+    }
+
+    // == v4 2026-12-27 (Q77): column widths, all four result tables ==========
+    // A run fits every column to its title and its widest amount at the current text size, which
+    // also undoes widths set by hand. In between, a title's edge can be dragged (Swing's own) or
+    // double-clicked to fit that column again; a text-size or dollar-mode change only widens.
+
+    /** The width that shows view column v's title and every cell in full. */
+    private static int fitWidth(JTable t, int v) {
+        TableColumn tc = t.getColumnModel().getColumn(v);
+        int w = t.getTableHeader().getDefaultRenderer().getTableCellRendererComponent(
+                t, tc.getHeaderValue(), false, false, -1, v).getPreferredSize().width;
+        for (int row = 0; row < t.getRowCount(); row++)
+            w = Math.max(w, t.prepareRenderer(t.getCellRenderer(row, v), row, v).getPreferredSize().width);
+        return w + t.getColumnModel().getColumnMargin() + 4;
+    }
+
+    /** Fits every column of t; with widenOnly, only the columns that no longer fit. */
+    private static void fitColumns(JTable t, boolean widenOnly) {
+        for (int v = 0; v < t.getColumnCount(); v++) {
+            TableColumn tc = t.getColumnModel().getColumn(v);
+            if (tc.getMaxWidth() == 0) continue;   // hidden at width 0
+            int w = fitWidth(t, v);
+            tc.setPreferredWidth(widenOnly ? Math.max(w, tc.getPreferredWidth()) : w);
+        }
+    }
+
+    /** A double-click on a title's edge fits the column to the left of that edge. */
+    private static void fitOnDoubleClick(JTable t) {
+        JTableHeader h = t.getTableHeader();
+        h.addMouseListener(new java.awt.event.MouseAdapter() {
+            // On release: Swing's drag has let go of the column by then.
+            @Override public void mouseReleased(MouseEvent e) {
+                if (e.getClickCount() != 2 || !SwingUtilities.isLeftMouseButton(e)) return;
+                int v = columnAtEdge(h, e.getPoint());
+                if (v >= 0) t.getColumnModel().getColumn(v).setPreferredWidth(fitWidth(t, v));
+            }
+        });
+    }
+
+    /** The view column whose right edge is at p, within Swing's own 3-pixel resize zone; -1 if none. */
+    private static int columnAtEdge(JTableHeader h, Point p) {
+        int v = h.columnAtPoint(p);
+        if (v < 0) return -1;
+        Rectangle r = h.getHeaderRect(v);
+        if (p.x < r.x + 3) v--;
+        else if (p.x < r.x + r.width - 3) return -1;
+        while (v >= 0 && h.getColumnModel().getColumn(v).getMaxWidth() == 0) v--;   // hidden at width 0
+        return v;
     }
 
     // == v9: Pro PoS column picker ========================================
@@ -4210,8 +4247,10 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
             javax.swing.table.TableColumn tc = new javax.swing.table.TableColumn(mi);
             tc.setIdentifier(Integer.valueOf(mi));
             tc.setHeaderValue(tblProModel.getColumnName(mi));
-            tc.setPreferredWidth(widthByModel.getOrDefault(mi, PRO_COL_WIDTHS[mi]));   // not in view: its opening width
             cm.addColumn(tc);
+            // v4 2026-12-27 (Q77): a column that comes back into view is fitted.
+            tc.setPreferredWidth(widthByModel.containsKey(mi) ? widthByModel.get(mi)
+                    : fitWidth(tblPro, cm.getColumnCount() - 1));
         }
         tblPro.getTableHeader().repaint();
         tblPro.revalidate();
@@ -4423,6 +4462,47 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
             + "run. Each run uses the inputs as they were when you pressed Run (or clicked an SS Optimizer "
             + "row). If a newer run starts, or a scenario is loaded, before a run finishes, that run's results "
             + "are set aside so they cannot replace newer ones.</p>";
+    }
+
+    /** v4 2026-12-27 (Q75): the bracket table at the end of Assumptions 3a. The figures repeat BRACKETS_2026 / BRACKETS_2027. */
+    private static String assumptions3aBrackets() {
+        return "<p><b>2026 and 2027 MFJ ordinary brackets (taxable income = MAGI &minus; deductions):</b></p>"
+                + "<table border='1' cellpadding='3' cellspacing='0'>"
+                + "<tr><th>Rate</th><th>2026</th><th>2027</th></tr>"
+                + "<tr><td>10%</td><td align='right'>$0 &ndash; $24,800</td><td align='right'>$0 &ndash; $25,600</td></tr>"
+                + "<tr><td>12%</td><td align='right'>$24,800 &ndash; $100,800</td><td align='right'>$25,600 &ndash; $104,050</td></tr>"
+                + "<tr><td>22%</td><td align='right'>$100,800 &ndash; $211,400</td><td align='right'>$104,050 &ndash; $218,250</td></tr>"
+                + "<tr><td>24%</td><td align='right'>$211,400 &ndash; $403,550</td><td align='right'>$218,250 &ndash; $416,650</td></tr>"
+                + "<tr><td>32%</td><td align='right'>$403,550 &ndash; $512,450</td><td align='right'>$416,650 &ndash; $529,100</td></tr>"
+                + "<tr><td>35%</td><td align='right'>$512,450 &ndash; $768,700</td><td align='right'>$529,100 &ndash; $793,650</td></tr>"
+                + "<tr><td>37%</td><td align='right'>over $768,700</td><td align='right'>over $793,650</td></tr>"
+                + "</table>"
+                + "<p>The plan uses the tax year set in <i>Edit thresholds&hellip;</i> on the Roth Conversion &amp; IRMAA "
+                + "Surcharge card. That year's brackets apply unchanged in the plan's first year and are projected "
+                + "forward from there.</p>";
+    }
+
+    /** v4 2026-12-27 (Q75): the IRMAA table in Assumptions 6. The figures repeat IRMAA_THRESH_MFJ_* / IRMAA_PER_PERSON_YR_*. */
+    private static String assumptions6IrmaaTiers() {
+        return "<p><b>2026 and 2027 MFJ IRMAA surcharges (per Medicare enrollee, per year):</b></p>"
+                + "<table border='1' cellpadding='3' cellspacing='0'>"
+                + "<tr><th>Tier</th><th>2026 MAGI</th><th>2026 surcharge</th><th>2027 MAGI</th><th>2027 surcharge</th></tr>"
+                + "<tr><td>Standard</td><td align='right'>up to $218,000</td><td align='right'>$0</td>"
+                + "<td align='right'>up to $224,000</td><td align='right'>$0</td></tr>"
+                + "<tr><td>Tier 1</td><td align='right'>over $218,000 to $274,000</td><td align='right'>$1,148.40</td>"
+                + "<td align='right'>over $224,000 to $282,000</td><td align='right'>$1,189.20</td></tr>"
+                + "<tr><td>Tier 2</td><td align='right'>over $274,000 to $342,000</td><td align='right'>$2,884.80</td>"
+                + "<td align='right'>over $282,000 to $354,000</td><td align='right'>$2,989.20</td></tr>"
+                + "<tr><td>Tier 3</td><td align='right'>over $342,000 to $410,000</td><td align='right'>$4,620.00</td>"
+                + "<td align='right'>over $354,000 to $424,000</td><td align='right'>$4,788.00</td></tr>"
+                + "<tr><td>Tier 4</td><td align='right'>over $410,000, under $750,000</td><td align='right'>$6,355.20</td>"
+                + "<td align='right'>over $424,000, under $750,000</td><td align='right'>$6,586.80</td></tr>"
+                + "<tr><td>Tier 5</td><td align='right'>$750,000 or more</td><td align='right'>$6,936.00</td>"
+                + "<td align='right'>$750,000 or more</td><td align='right'>$7,185.60</td></tr>"
+                + "</table>"
+                + "<p>Each amount is the Part B and Part D surcharges combined, for 12 months. A couple with both on "
+                + "Medicare pays twice the amount shown. The surcharge for a year is based on MAGI from two years "
+                + "earlier.</p>";
     }
 
     /** v3 2026-12-06 (Q62): Assumptions section 3 -- the Net Investment Income Tax, charged every
@@ -5363,20 +5443,11 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                 + "timing and are worth reviewing with a fee-only fiduciary and a CPA at the actual event. The "
                 + "consolidation model here is a sound planning baseline, not tax advice.</p>"
 
-                + "<p><b>2026 MFJ ordinary brackets</b> (taxable income = MAGI &minus; deductions):</p>"
-                + "<ul>"
-                + "<li>10% : $0 &ndash; $24,800</li>"
-                + "<li>12% : $24,800 &ndash; $100,800</li>"
-                + "<li>22% : $100,800 &ndash; $211,400</li>"
-                + "<li>24% : $211,400 &ndash; $403,550</li>"
-                + "<li>32% : $403,550 &ndash; $512,450</li>"
-                + "<li>35% : $512,450 &ndash; $768,700</li>"
-                + "<li>37% : above $768,700</li>"
-                + "</ul>"
+                + assumptions3aBrackets()   // v4 2026-12-27 (Q75)
                 + "<p><b>State income tax:</b> chosen with the <i>State</i> selector on the Tax Engine card "
                 + "(Arizona is the default). The rules for each state, their sources and what is still "
                 + "unverified are in section 3b.</p>"
-                + "<p>Source: IRS Rev. Proc. 2025-32 (tax year 2026).</p>"
+                + "<p>Sources: IRS Rev. Proc. 2025-32 (tax year 2026) and Rev. Proc. 2026-35 (tax year 2027).</p>"
 
                 + "<div style='text-align:right; margin:6px 0 12px 0;'><a href='#toc' style='color:#5566aa; text-decoration:none; font-size:11px;'>&uarr; back to top</a></div>"
                 + "<h3 style='color:#2a5d34;'><a name='sec3b'></a>3b. State income tax &mdash; six states plus Custom</h3>"
@@ -5562,35 +5633,27 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                 + "Part D premiums when MAGI crosses the tier thresholds. They do NOT contain your <b>base</b> "
                 + "Medicare premiums (Part B ~$203/mo/person and a Part D drug plan ~$40-55/mo/person in 2026). "
                 + "Those base premiums are a MEDICAL cost, not a tax, and belong in your Medical spending input "
-                + "(section 7 / the Medical column), not here. At MAGI below $218,000 the IRMAA surcharge is $0, "
+                + "(section 7 / the Medical column), not here. At MAGI up to $218,000 (2027: $224,000) the IRMAA surcharge is $0, "
                 + "which is why the IRMAA column shows dashes at your planned income &mdash; that is correct, not "
                 + "a missing cost.</p>"
                 // v1 2026-10-14: per Medicare enrollee; lookback-return filing status.
                 + "<p>The IRMAA <b>surcharge</b> is computed as a real dollar cost (not merely flagged) and "
                 + "included in the Tax column, with its own IRMAA column. It is assessed on MAGI from <b>2 years "
                 + "prior</b> (the statutory lookback), against the thresholds for the <b>filing status on that "
-                + "same return</b> (20 CFR 418.1120(a), 418.1135(a)). 2026 base tiers, inflation-indexed.</p>"
+                + "same return</b> (20 CFR 418.1120(a), 418.1135(a)). 2026 or 2027 base tiers, inflation-indexed.</p>"
                 + "<p>The surcharge is <b>per Medicare enrollee</b> (42 U.S.C. 1395r(i)(1)): each person 65 or "
                 + "older pays the per-person amount below. On a joint return both spouses are judged on the "
                 + "joint MAGI, so a couple with both enrolled pays <b>twice</b> the per-person amount. A spouse "
                 + "not yet 65 pays nothing, although their income still counts on the joint return. The tool "
                 + "assumes each person enrolls in Part B and Part D at 65 (not someone who delays Part B on "
-                + "employer coverage, or is on Medicare before 65 through disability). Joint-return tiers:</p>"
-                + "<ul>"
-                + "<li>Tier 0: MAGI &le; $218,000 &rarr; $0</li>"
-                + "<li>Tier 1: $218,001 &ndash; $274,000 &rarr; $1,148/person &nbsp;<span style='color:#777;'>($2,297 for two)</span></li>"
-                + "<li>Tier 2: $274,001 &ndash; $342,000 &rarr; $2,885/person &nbsp;<span style='color:#777;'>($5,770 for two)</span></li>"
-                + "<li>Tier 3: $342,001 &ndash; $410,000 &rarr; $4,620/person &nbsp;<span style='color:#777;'>($9,240 for two)</span></li>"
-                + "<li>Tier 4: $410,001 &ndash; $750,000 &rarr; $6,355/person &nbsp;<span style='color:#777;'>($12,710 for two)</span></li>"
-                + "<li>Tier 5: &gt; $750,000 &rarr; $6,936/person &nbsp;<span style='color:#777;'>($13,872 for two)</span></li>"
-                + "</ul>"
+                + "employer coverage, or is on Medicare before 65 through disability).</p>"
+                + assumptions6IrmaaTiers()   // v4 2026-12-27 (Q75)
                 + "<p>A Single return (also qualifying surviving spouse) uses half the thresholds &mdash; "
-                + "$109,000, $137,000, $171,000, $205,000 and $500,000 &mdash; and the same per-person amounts.</p>"
+                + "$109,000, $137,000, $171,000, $205,000 and $500,000 (2026) &mdash; and the same per-person amounts.</p>"
                 // v2 2026-11-18 (Q38)
                 + "<p><b>2027 figures (since November 18, 2026).</b> CMS published the 2027 schedule on "
-                + "November 17, 2026: joint-return cliffs $224,000, $282,000, $354,000, $424,000 and "
-                + "$750,000; Single $112,000, $141,000, $177,000, $212,000 and $500,000; per-person "
-                + "surcharges $1,189, $2,989, $4,788, $6,587 and $7,186 a year. The tax year chosen under "
+                + "November 17, 2026. The Single cliffs are $112,000, $141,000, $177,000, $212,000 and "
+                + "$500,000. The tax year chosen under "
                 + "<i>Edit thresholds&hellip;</i> on the <i>Roth Conversion &amp; IRMAA Surcharge</i> card "
                 + "(2026 or 2027) decides which schedule a plan uses. Its values apply unchanged in the "
                 + "plan's first year and are projected forward from there.</p>"
@@ -7318,16 +7381,12 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
         tblOpt.setSelectionBackground(new Color(190, 220, 255));
         tblOpt.setSelectionForeground(Color.BLACK);   // v4 2026-12-26 (Q74): Nimbus uses white
 
-        // v11: 130 for "Why" inserted at OCOL_WHY -- wide enough for
-        // "slow-go -$10,778" without truncation.
         // v11 2026-09-27: one more column -- Survivor spendable (the rank metric) now sits beside
         // Survivor SS (what delay buys), so the trade-off reads without a dialog.
         // v11 2026-09-27: "Verified" is gone -- every row is full fidelity. Two new columns
         // carry the rank metric and its tie-break.
-        int[] optWidths = {40, 110, 110, 60, 100, 150, 100, 110, 110, 120, 110, 130, 110, 110,
-                125, 115, 130, 130};   // v12 2026-10-11
-        for (int i = 0; i < optWidths.length && i < tblOpt.getColumnCount(); i++)
-            tblOpt.getColumnModel().getColumn(i).setPreferredWidth(optWidths[i]);
+        fitColumns(tblOpt, false);   // v4 2026-12-27 (Q77)
+        fitOnDoubleClick(tblOpt);
 
         // Row coloring: gold/silver/bronze for the top 3; infeasible rows tinted.
         // The "Feasibility min" column (index 4) is additionally shaded green (pass)
@@ -7722,9 +7781,8 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
         tblStress.setSelectionBackground(new Color(190, 220, 255));
         tblStress.setSelectionForeground(Color.BLACK);   // v4 2026-12-26 (Q74): Nimbus uses white
 
-        int[] cw = { 220, 70, 110, 150, 90, 130, 120, 130, 90 };   // v1 2026-10-23 (Q5): all nine columns
-        for (int i = 0; i < cw.length && i < tblStress.getColumnCount(); i++)
-            tblStress.getColumnModel().getColumn(i).setPreferredWidth(cw[i]);
+        fitColumns(tblStress, false);   // v4 2026-12-27 (Q77)
+        fitOnDoubleClick(tblStress);
 
         // Coloring: survived/recovered green tones; not-recovered amber (NOT red).
         tblStress.setDefaultRenderer(Object.class, new DefaultTableCellRenderer() {
@@ -7859,6 +7917,8 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                     survived ? "Yes" : "No",
             });
         }
+
+        fitColumns(tblStress, false);   // v4 2026-12-27 (Q77)
 
         // -- Risk-based guardrail style verdict (adjustments, not pass/fail) --
         String verdict;
@@ -8569,6 +8629,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                 lastOptFp = fpDone;
                 populateOptTable(fin, cc.manBY, cc.manBM, cc.womanBY, cc.womanBM,
                         cc.manPIA, cc.womanPIA, elapsedMs);
+                fitColumns(tblOpt, false);   // v4 2026-12-27 (Q77)
             });
         }
     }
@@ -10697,6 +10758,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
         rankOptResults(lastOptResults, optRankMode());
         populateOptTable(lastOptResults, lastOptManBY, lastOptManBM, lastOptWomanBY,
                 lastOptWomanBM, lastOptManPIA, lastOptWomanPIA, optRunElapsedMs);
+        fitColumns(tblOpt, true);   // v4 2026-12-27 (Q77): the Why column can be wider now
         checkOptStale();   // v1 2026-10-20 (F4): keep the stale marker through a redraw
         if (lblOptStatus != null)
             lblOptStatus.setText(String.format(
@@ -10715,6 +10777,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                         .setHeaderValue(OPT_COL_NAMES[m] + (m == rc ? " *" : ""));
             }
             tblOpt.getTableHeader().repaint();
+            fitColumns(tblOpt, true);   // v4 2026-12-27 (Q77): the ranking column's title gained " *"
         }
         // v1 2026-10-20 (F1): during a batch there is nothing to re-sort -- Run cleared the
         // previous results, and the batch ranks by this dropdown when it finishes.
@@ -12534,6 +12597,8 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                     lastResults = get();
                     lastProSig  = runSig;    // v3 2026-12-09 (Q64): the inputs these results came from
                     updateUI(lastResults);
+                    fitColumns(tblPro, false);   // v4 2026-12-27 (Q77): each run fits all columns again
+                    fitColumns(tblGk, false);
                     checkProStale();         // v3 (Q64): inputs edited while it ran show at once
                     long elapsed = System.currentTimeMillis() - startMs;
                     String elapsedStr = elapsed < 60000
@@ -16337,27 +16402,14 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
         tblGk.setSelectionForeground(Color.BLACK);   // v4 2026-12-26 (Q74): Nimbus uses white
         tblGk.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
 
-        // col widths -- col 6 hidden
-        int[] gkw = {
-                55, 55, 105, 115, 105, 68,   // 0-5
-                0,                            // 6 hidden
-                90,                           // 7 rule flags
-                75, 80, 72, 90,              // 8-11
-                72, 72, 78,                  // 12-14
-                88, 95, 85,                  // 15-17
-                72,                          // 18 infl
-                80, 85, 90, 85,              // 19-22 RMDs
-                90,                          // 23 Bal Chg
-                90                           // 24 Lump spend (Q67)
-        };
-        for (int i = 0; i < gkw.length && i < tblGk.getColumnCount(); i++) {
-            TableColumn tc = tblGk.getColumnModel().getColumn(i);
-            tc.setPreferredWidth(gkw[i]);
-            if (gkw[i] == 0) { tc.setMinWidth(0); tc.setMaxWidth(0); }
-        }
+        // col 6 (Rate drift) is hidden: width 0
+        TableColumn gkDrift = tblGk.getColumnModel().getColumn(6);
+        gkDrift.setMinWidth(0); gkDrift.setMaxWidth(0);
         // v4 2026-12-24 (Q67): out of the view until a run has a lump (showGkLumpColumn).
         gkLumpColumn = tblGk.getColumnModel().getColumn(GK_COL_LUMP);
         tblGk.getColumnModel().removeColumn(gkLumpColumn);
+        fitColumns(tblGk, false);   // v4 2026-12-27 (Q77)
+        fitOnDoubleClick(tblGk);
 
         // Header tooltips
         JTableHeader gkHeader = tblGk.getTableHeader();
@@ -20645,6 +20697,8 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
         applyFontRecursive(root, fontDelta);
         if (root instanceof java.awt.Window w) { w.pack(); w.revalidate(); }
         rescaleTableRowHeight(tblPro);
+        // v4 2026-12-27 (Q77): titles and amounts still fit at the new size
+        for (JTable t : new JTable[]{tblPro, tblGk, tblOpt, tblStress}) fitColumns(t, true);
     }
 
     private void applyFontRecursive(java.awt.Component c, int newDelta) {
