@@ -1,4 +1,4 @@
-# RiskBased_ProbOfSuccess handoff -- v4 (started Dec 24, 2026, 4:51 PM MST; updated Dec 27, 2026, 5:50 PM MST)
+# RiskBased_ProbOfSuccess handoff -- v4 (started Dec 24, 2026, 4:51 PM MST; updated Dec 27, 2026, 6:38 PM MST)
 
 Start here for `RiskBased_OptSocSec_v4`. The v3 history (Q60-Q66, Findings 17-22, every v3 build) is in
 `claude/riskbased-probofsuccess-handoff-v3.md`; the v2 history (Q18-Q59, Findings 1-16) is in
@@ -30,10 +30,10 @@ it to git under the same name each time.
 - Keep the header "Last modified" line (line 3) and `BUILD_STAMP` (line 118) identical; the stamp is the build time in
   Phoenix time. Never stamp a scratch or kit file with a future time (check `date` right before writing a stamp).
 - Change markers: existing `// v2 2026-...` and `// v3 2026-...` markers stay; new ones read `// v4 2026-MM-DD (Qnn)`.
-- Numbering continues: next queue item **Q80** (Q71 = Finding 25, Q72 = Finding 24, Q73 = file split,
+- Numbering continues: next queue item **Q82** (Q71 = Finding 25, Q72 = Finding 24, Q73 = file split,
   Q74 = selected-row text, Q75 = 2027 brackets and IRMAA in Assumptions, Q76 = Pro PoS column titles,
   Q77 = columns fit their content, Q78 = "(2026)" in section 6, Q79 = pinned widths and the
-  remembered screen), next finding **30**.
+  remembered screen, Q80 = Finding 28, Q81 = Finding 29), next finding **30**.
 - The JAR is named after the main class: `RiskBased_OptSocSec_v4.jar`. In IntelliJ the v4 artifact needs its own
   MANIFEST.MF (e.g. `manifests/v4`), Main-Class `com.hiflite.riskbased_optsocsec.RiskBased_OptSocSec_v4`.
 
@@ -61,7 +61,11 @@ it to git under the same name each time.
 
 ### Agreed, not built
 
-Nothing.
+Agreed by Bob Dec 27, 2026, 6:37 PM, for the next build. He has not said "regenerate" yet.
+
+- **Q80 (Finding 28): text returns to its own size.** `applyFontRecursive` adds the step to the current size, which the floor of 8 may have cut, so the size does not come
+  back. Keep each component's own size at +2 as a client property and always work out the new size from that. Pinned widths (Q79) follow the text size, so check them too.
+- **Q81 (Finding 29): tooltip of Font size adjustment (pt), Appearance card.** "Range: -4 to +4." becomes "Range: -6 to +6." Wording approved.
 
 **PARKED by Bob, Dec 27, 2026, 1:42 PM: Q73, file split** (asked Dec 24, 11:41 PM; he is concerned about complications he could not back out of). Do not raise
 it unasked. If he ever wants it: a new conversation, its own build, nothing else in it; first a git tag on the good build and a branch for Q73, so that
@@ -276,8 +280,8 @@ identical; GuiQ66 8/8 on v4; the SS Optimizer fingerprints of the Nov 19 and Dec
 | Finding 24 | Cosmetic, on every build checked (v4 5:44 PM and 8:51 PM): the Pro PoS table opens with every column 75 px wide, so Portfolio bal reads "$1,950,...". The intended widths (120 for Portfolio bal) are set, then lost when `applyProColumnVisibility()` runs before the table is laid out (it reads getWidth, not the preferred width). CLOSED by Q72 (Dec 26). |
 | Finding 25 | Old bug, found Dec 24, 2026 after the 8:51 PM build was frozen; on the 5:44 PM build too (1 of 25 loads) and in 3 of 9 `--batch` runs of the lump plan on the 8:51 PM build. `--batch` sometimes scores the plan with the wrong life expectancies (seen: spouse 87 instead of 95, so 29 plan years instead of 31 and another PASS/fail). Cause: `runHeadlessBatch` loads the scenario on the main thread while the window's own start-up step (`updatePlanAgeDefaults`, queued in `buildInputPanel`) is still waiting on the event thread and then overwrites the loaded ages. The program itself is safe: a person loads long after that step. A wrong run is saved under another fingerprint, so the program never shows it as this plan's result. CLOSED by Q71 (Dec 26). Kit test: BatchSlow. |
 | Finding 27 | Old, cosmetic, found Dec 27, 2026: at the largest text sizes some Pro PoS FIGURES are cut off, because the widths are set for the default size (+2). Dec 8 plan, every column on: none at +4 or below, 26 at +5, 63 at +6 (the Dec 26 build: 19 at +3, 128 at +6). CLOSED by Q77 (Dec 27). |
-| Finding 28 | Old, cosmetic, found Dec 27, 2026: after a trip to a small text size (-3 or below) and back to +2, table text is too large (13/12 before; 14 after -4, 16 after -6), because `applyFontRecursive` never goes below 8 and then adds the full step back. A restart cures it. Not fixed; reported to Bob Dec 27. |
-| Finding 29 | Text, found Dec 27, 2026: the Font size adjustment tooltip says "Range: -4 to +4"; the control goes from -6 to +6. Not fixed; reported to Bob Dec 27. |
+| Finding 28 | Old, cosmetic, found Dec 27, 2026: after a trip to a small text size (-3 or below) and back to +2, table text is too large (13/12 before; 14 after -4, 16 after -6), because `applyFontRecursive` never goes below 8 and then adds the full step back. A restart cures it. AGREED as Q80, not built. |
+| Finding 29 | Text, found Dec 27, 2026: the Font size adjustment tooltip says "Range: -4 to +4"; the control goes from -6 to +6. AGREED as Q81, not built. |
 | Finding 21 | Test display only (window growth under Xvfb after a font change); Bob's desktop unaffected. Testing note. |
 | Q41 | Puerto Rico in the Tax Engine state list, for Bob's friend: sized Nov 17, not agreed (details in the old handoff). |
 | Plan notes | `claude/plan-notes-manual-actions.md`: (1) stop conversions by hand with about $65,000-$80,000 left in Traditional (manual, last year only; not to be automated); (2) Nov 28 fill-setting sweep -- keep top of 22% + IRMAA Standard; (3) $10,000 conversion buffer. |
