@@ -1,6 +1,6 @@
 // ==============================================================
 // RiskBased_OptSocSec_v4.java
-// Last modified: Sunday, December 27, 2026 at 2:35 PM MST (UTC-7)
+// Last modified: Sunday, December 27, 2026 at 5:31 PM MST (UTC-7)
 // ==============================================================
 package com.hiflite.riskbased_optsocsec;
 
@@ -115,7 +115,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
     // "Last modified" line on each edit.
     private static final String APP_NAME = "Retirement Cash-Flow and PoS Simulator";
     private static final String APP_VERSION = "v4";
-    private static final String BUILD_STAMP = "Sunday, December 27, 2026 at 2:35 PM MST (UTC-7)";
+    private static final String BUILD_STAMP = "Sunday, December 27, 2026 at 5:31 PM MST (UTC-7)";
     // v4 2026-12-24 (Q68): on-screen text no longer carries the old internal generation tags (v1-v12),
     // which read like app versions; dates stay ("since 2026-10-11"). Do not add new ones to labels,
     // tooltips or Assumptions. The tags in code comments are history and stay.
@@ -843,6 +843,22 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
     private static final String PREF_PRO_LEAVE_FREE    = "pro.leaveFree";
     private static final int    PRO_LEAVE_FREE_DEFAULT = 4;
     private int      proLeaveFree = clampLeaveFree(PRO_LEAVE_FREE_DEFAULT);
+    // v4 2026-12-27 (Q79): the screen as it was left -- app preferences too, never in a scenario.
+    private static final String PREF_SCREEN  = "screen.";
+    private static final String COL_KEY      = "resultTable";   // client property: a table's name below
+    private static final int    COL_PADDING  = 14;              // the part of a column's width that is not text
+    private static final int    DIVIDER_START = 420;
+    /** Per table, model column -> {width, cell text size, title text size} of a column sized by hand. */
+    private final transient Map<String, Map<Integer,int[]>> pinnedCols = new TreeMap<>();
+    /** Per table, the model columns in the order shown, hidden ones included; no entry = never moved. */
+    private final transient Map<String, List<Integer>> colOrder = new TreeMap<>();
+    private boolean    proColsKept = false;    // the Pro PoS on/off choices are the program's own now
+    private boolean    screenReady = false;    // the window is built: changes are saved from here on
+    private boolean    batchWindow = false;    // --batch: never changes what is remembered
+    private int        savedFontDelta, savedDivider = -1;
+    private String     savedTab;
+    private JSplitPane mainSplit;
+    private javax.swing.Timer screenSaveTimer;
     private JSpinner spProLeaveFree;
 
     private static final NumberFormat CURRENCY = NumberFormat.getCurrencyInstance(Locale.US);
@@ -893,9 +909,9 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
         JPanel outputPanel = buildOutputPanel();
         installOptStaleWatch(inputPanel);   // v1 2026-10-20 (F4)
         inputPanel.setMinimumSize(new Dimension(260, 0));   // allow narrowing
-        JSplitPane mainSplit = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT,
+        mainSplit = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT,
                 inputPanel, outputPanel);
-        mainSplit.setDividerLocation(420);   // matches the previous fixed width
+        mainSplit.setDividerLocation(DIVIDER_START);   // matches the previous fixed width
         mainSplit.setDividerSize(8);
         mainSplit.setContinuousLayout(true);
         mainSplit.setOneTouchExpandable(true);
@@ -904,6 +920,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
 
         add(mainSplit,          BorderLayout.CENTER);
         add(buildStatusBar(),   BorderLayout.SOUTH);
+        restoreScreen();   // v4 2026-12-27 (Q79)
 
         // v1 2026-10-23 (Q7): open at the usable screen size, never the packed size. The
         // Assumptions and Summary text report their full unwrapped width, so pack() sized
@@ -985,8 +1002,11 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                 + "Font update applies ~1 second after you stop adjusting.</html>");
         spFontDelta.setFont(new Font("SansSerif", Font.PLAIN, BASE_FONT_SIZE + fontDelta));
         fontDebounceTimer = new javax.swing.Timer(1000, e -> {
-            fontDelta = (Integer) spFontDelta.getValue();
+            int delta = (Integer) spFontDelta.getValue();
+            if (delta == fontDelta) return;   // v4 2026-12-27 (Q79): already at that size
+            fontDelta = delta;
             applyFonts(SwingUtilities.getWindowAncestor(spFontDelta));
+            saveScreen();
         });
         fontDebounceTimer.setRepeats(false);
         spFontDelta.addChangeListener(e -> fontDebounceTimer.restart());
@@ -4139,10 +4159,10 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
         javax.swing.JButton btnCols = new javax.swing.JButton("Columns\u2026");
         btnCols.setToolTipText("<html>Choose which Pro PoS columns to show.<br>"
                 + "<b>Protect</b> locks a column's current setting, shown or hidden.<br>"
-                + "Saved into the scenario file.<br><br>"
-                + "<b>Column widths:</b> drag the right edge of a column title to resize the<br>"
-                + "column, or double-click the edge to fit its title and amounts. Each run<br>"
-                + "fits all columns again. This works on all four result tables.</html>");   // v4 2026-12-27 (Q77)
+                + "Remembered the next time you start the program.<br><br>"
+                + "<b>Column widths:</b> drag the right edge of a column title to set a width.<br>"
+                + "It stays that way until you change it. Double-click the edge to go back to<br>"
+                + "fitting the title and amounts. This works on all four result tables.</html>");   // v4 2026-12-27 (Q79)
         btnCols.addActionListener(e -> showProColumnPicker());
         JPanel bar = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 4, 2));
         bar.add(btnCols);
@@ -4153,16 +4173,17 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
 
         // v9: apply the initial visibility (this also performs the engine-hidden
         // Rate drift removal, replacing the old manual removeColumn call).
+        keepColumns(tblPro, "pro");   // v4 2026-12-27 (Q79)
         applyProColumnVisibility();
         fitColumns(tblPro, false);   // v4 2026-12-27 (Q77)
-        fitOnDoubleClick(tblPro);
         return wrap;
     }
 
-    // == v4 2026-12-27 (Q77): column widths, all four result tables ==========
-    // A run fits every column to its title and its widest amount at the current text size, which
-    // also undoes widths set by hand. In between, a title's edge can be dragged (Swing's own) or
-    // double-clicked to fit that column again; a text-size or dollar-mode change only widens.
+    // == v4 2026-12-27 (Q77, Q79): columns of the four result tables ==========
+    // A run fits every column to its title and its widest amount at the current text size; a
+    // text-size or dollar-mode change without a run only widens. A column sized by hand is pinned
+    // (Q79): it keeps that width through runs, scenario loads and restarts until a double-click on
+    // its title's edge, or "Fit all columns", releases it. A new text size scales a pinned width.
 
     /** The width that shows view column v's title and every cell in full. */
     private static int fitWidth(JTable t, int v) {
@@ -4174,25 +4195,77 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
         return w + t.getColumnModel().getColumnMargin() + 4;
     }
 
-    /** Fits every column of t; with widenOnly, only the columns that no longer fit. */
-    private static void fitColumns(JTable t, boolean widenOnly) {
+    /** Fits every column of t that is not pinned; with widenOnly, only those that no longer fit. */
+    private void fitColumns(JTable t, boolean widenOnly) {
         for (int v = 0; v < t.getColumnCount(); v++) {
             TableColumn tc = t.getColumnModel().getColumn(v);
-            if (tc.getMaxWidth() == 0) continue;   // hidden at width 0
+            int pin = pinnedWidth(t, tc.getModelIndex());
+            if (pin > 0) { tc.setPreferredWidth(pin); continue; }
             int w = fitWidth(t, v);
             tc.setPreferredWidth(widenOnly ? Math.max(w, tc.getPreferredWidth()) : w);
         }
     }
 
-    /** A double-click on a title's edge fits the column to the left of that edge. */
-    private static void fitOnDoubleClick(JTable t) {
+    private static String colKey(JTable t) { return String.valueOf(t.getClientProperty(COL_KEY)); }
+
+    /** A pinned column's width at the current text size; 0 when the column is not pinned. */
+    private int pinnedWidth(JTable t, int mi) {
+        Map<Integer,int[]> pins = pinnedCols.get(colKey(t));
+        int[] p = pins == null ? null : pins.get(mi);
+        if (p == null) return 0;
+        // Whichever text grew more, so that what fitted still fits.
+        double k = Math.max((double) t.getFont().getSize() / p[1],
+                (double) t.getTableHeader().getFont().getSize() / p[2]);
+        return p[0] <= COL_PADDING ? p[0] : COL_PADDING + (int) Math.ceil((p[0] - COL_PADDING) * k);
+    }
+
+    /** "Fit all columns": releases every pinned column of the four tables and fits them all. */
+    private void fitAllColumns() {
+        pinnedCols.clear();
+        for (JTable t : new JTable[]{tblPro, tblGk, tblOpt, tblStress}) fitColumns(t, false);
+        saveScreen();
+    }
+
+    /** Puts t's columns in the remembered order and from now on remembers what the mouse does to its
+     *  titles: a dragged edge pins that column, a double-clicked edge releases and fits it, a
+     *  dragged title changes the order. */
+    private void keepColumns(JTable t, String key) {
+        t.putClientProperty(COL_KEY, key);
+        applyColOrder(t);
         JTableHeader h = t.getTableHeader();
         h.addMouseListener(new java.awt.event.MouseAdapter() {
-            // On release: Swing's drag has let go of the column by then.
+            private TableColumn edge;          // the column being resized
+            private int widthBefore;
+            private List<Integer> orderBefore = List.of();
+            // Runs after Swing's own listener: on press that one has picked the column to resize, on
+            // release it has let go of it.
+            @Override public void mousePressed(MouseEvent e) {
+                edge = h.getResizingColumn();
+                widthBefore = edge == null ? 0 : edge.getWidth();
+                orderBefore = shownOrder(t);
+            }
             @Override public void mouseReleased(MouseEvent e) {
-                if (e.getClickCount() != 2 || !SwingUtilities.isLeftMouseButton(e)) return;
-                int v = columnAtEdge(h, e.getPoint());
-                if (v >= 0) t.getColumnModel().getColumn(v).setPreferredWidth(fitWidth(t, v));
+                if (!SwingUtilities.isLeftMouseButton(e)) return;
+                TableColumn tc = edge;
+                edge = null;
+                int by = tc == null ? 0 : tc.getWidth() - widthBefore;
+                Map<Integer,int[]> pins = pinnedCols.computeIfAbsent(key, k -> new TreeMap<>());
+                if (e.getClickCount() == 2 && Math.abs(by) <= 3) {   // a hand can shake by a pixel or two
+                    int v = columnAtEdge(h, e.getPoint());
+                    if (v < 0) return;
+                    TableColumn fit = t.getColumnModel().getColumn(v);
+                    pins.remove(fit.getModelIndex());
+                    fit.setPreferredWidth(fitWidth(t, v));
+                } else if (by != 0) {
+                    pins.put(tc.getModelIndex(), new int[]{ tc.getWidth(), t.getFont().getSize(), h.getFont().getSize() });
+                } else if (!shownOrder(t).equals(orderBefore)) {
+                    // The shown columns trade places among themselves; hidden ones stay where they are.
+                    List<Integer> shown = shownOrder(t), next = new ArrayList<>();
+                    Iterator<Integer> it = shown.iterator();
+                    for (int mi : fullColOrder(t)) next.add(shown.contains(mi) ? it.next() : Integer.valueOf(mi));
+                    colOrder.put(key, next);
+                } else return;
+                saveScreen();
             }
         });
     }
@@ -4202,10 +4275,123 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
         int v = h.columnAtPoint(p);
         if (v < 0) return -1;
         Rectangle r = h.getHeaderRect(v);
-        if (p.x < r.x + 3) v--;
-        else if (p.x < r.x + r.width - 3) return -1;
-        while (v >= 0 && h.getColumnModel().getColumn(v).getMaxWidth() == 0) v--;   // hidden at width 0
-        return v;
+        return p.x < r.x + 3 ? v - 1 : p.x < r.x + r.width - 3 ? -1 : v;
+    }
+
+    /** The model columns on screen, left to right. */
+    private static List<Integer> shownOrder(JTable t) {
+        List<Integer> order = new ArrayList<>();
+        for (int v = 0; v < t.getColumnCount(); v++) order.add(t.convertColumnIndexToModel(v));
+        return order;
+    }
+
+    /** Every model column of t in the order it shows, or would show if it were not hidden. */
+    private List<Integer> fullColOrder(JTable t) {
+        int lump = t == tblPro ? COL_LUMP : t == tblGk ? GK_COL_LUMP : -1, medical = t == tblPro ? 12 : 13;
+        List<Integer> own = new ArrayList<>();   // the program's own order: Lump spend after Medical
+        for (int mi = 0; mi < t.getModel().getColumnCount(); mi++) {
+            if (mi != lump) own.add(mi);
+            if (lump >= 0 && mi == medical) own.add(lump);
+        }
+        List<Integer> kept = colOrder.get(colKey(t));
+        if (kept == null) return own;
+        List<Integer> order = new ArrayList<>(kept);
+        order.retainAll(own);
+        for (int i = 0; i < own.size(); i++)     // a column added since then goes after its neighbour
+            if (!order.contains(own.get(i))) order.add(i == 0 ? 0 : order.indexOf(own.get(i - 1)) + 1, own.get(i));
+        return order;
+    }
+
+    private void applyColOrder(JTable t) {
+        if (!colOrder.containsKey(colKey(t))) return;
+        List<Integer> want = fullColOrder(t);
+        want.retainAll(shownOrder(t));
+        for (int v = 0; v < want.size(); v++) t.moveColumn(t.convertColumnIndexToView(want.get(v)), v);
+    }
+
+    // == v4 2026-12-27 (Q79): the screen comes back as it was left ============
+    // Kept in app.prefs, not in a scenario: Pro PoS columns on/off and Protect, column widths and
+    // order of the four tables, text size, the divider beside the inputs, and the open tab.
+
+    private void restoreScreen() {
+        if (savedFontDelta != fontDelta) {
+            fontDelta = savedFontDelta;
+            applyFontRecursive(this, fontDelta);
+            rescaleTableRowHeight(tblPro);
+            spFontDelta.setValue(fontDelta);
+            for (JTable t : new JTable[]{tblPro, tblGk, tblOpt, tblStress}) {
+                applyFontRecursive(t.getTableHeader(), fontDelta);   // joins the window only when it is shown
+                fitColumns(t, false);
+            }
+        }
+        // A divider so far right that no results would show (another screen, perhaps) starts over.
+        int room = GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds().width - 300;
+        if (savedDivider >= 0 && savedDivider <= room) mainSplit.setDividerLocation(savedDivider);
+        int tab = savedTab == null ? -1 : mainTabs.indexOfTab(savedTab);
+        if (tab >= 0) mainTabs.setSelectedIndex(tab);
+
+        screenReady = true;
+        screenSaveTimer = new javax.swing.Timer(400, e -> saveScreen());   // one save per drag of the divider
+        screenSaveTimer.setRepeats(false);
+        mainSplit.addPropertyChangeListener(JSplitPane.DIVIDER_LOCATION_PROPERTY, e -> screenSaveTimer.restart());
+        mainTabs.addChangeListener(e -> saveScreen());
+        addWindowListener(new java.awt.event.WindowAdapter() {
+            @Override public void windowClosing(java.awt.event.WindowEvent e) { saveScreen(); }
+        });
+    }
+
+    private void saveScreen() { if (screenReady && !batchWindow) saveAppPrefs(); }
+
+    /** The screen's part of app.prefs, read before the window is built. */
+    private void loadScreen(java.util.Properties p) {
+        savedFontDelta = Math.max(-6, Math.min(6, screenInt(p, "fontDelta", fontDelta)));
+        savedDivider   = screenInt(p, "divider", -1);
+        savedTab       = p.getProperty(PREF_SCREEN + "tab");
+        String hidden = p.getProperty(PREF_SCREEN + "proHiddenCols");
+        if (hidden != null) {
+            proColsKept = true;
+            proHiddenCols.clear();
+            proHiddenCols.addAll(intsOfCsv(hidden));
+            proProtectedCols.clear();
+            proProtectedCols.addAll(intsOfCsv(p.getProperty(PREF_SCREEN + "proProtectedCols", "0,1")));
+            normaliseColumnSets(proHiddenCols, proProtectedCols);
+        }
+        for (String key : new String[]{"pro", "gk", "opt", "stress"}) {
+            List<Integer> order = new ArrayList<>(new LinkedHashSet<>(intsOfCsv(p.getProperty(PREF_SCREEN + "order." + key))));
+            if (!order.isEmpty()) colOrder.put(key, order);
+            Map<Integer,int[]> pins = new TreeMap<>();
+            for (String one : p.getProperty(PREF_SCREEN + "widths." + key, "").split(",")) {
+                List<Integer> n = intsOfCsv(one.replace(':', ','));   // column:width:cell size:title size
+                if (n.size() == 4 && n.get(1) > 0 && n.get(2) > 0 && n.get(3) > 0)
+                    pins.put(n.get(0), new int[]{ n.get(1), n.get(2), n.get(3) });
+            }
+            if (!pins.isEmpty()) pinnedCols.put(key, pins);
+        }
+    }
+
+    private static int screenInt(java.util.Properties p, String name, int otherwise) {
+        try { return Integer.parseInt(p.getProperty(PREF_SCREEN + name, "").trim()); }
+        catch (NumberFormatException e) { return otherwise; }
+    }
+
+    private void storeScreen(java.util.Properties p) {
+        p.setProperty(PREF_SCREEN + "fontDelta", String.valueOf(spFontDelta.getValue()));
+        p.setProperty(PREF_SCREEN + "divider", String.valueOf(mainSplit.getDividerLocation()));
+        p.setProperty(PREF_SCREEN + "tab", mainTabs.getTitleAt(mainTabs.getSelectedIndex()));
+        if (proColsKept) {   // until then the first scenario loaded supplies them
+            p.setProperty(PREF_SCREEN + "proHiddenCols", csvOfInts(proHiddenCols));
+            p.setProperty(PREF_SCREEN + "proProtectedCols", csvOfInts(proProtectedCols));
+        }
+        for (String key : new String[]{"pro", "gk", "opt", "stress"}) {
+            List<Integer> order = colOrder.get(key);
+            if (order == null) p.remove(PREF_SCREEN + "order." + key);
+            else p.setProperty(PREF_SCREEN + "order." + key, csvOfInts(order));
+            StringBuilder w = new StringBuilder();
+            pinnedCols.getOrDefault(key, Map.of()).forEach((mi, n) -> w.append(w.length() > 0 ? "," : "")
+                    .append(mi).append(':').append(n[0]).append(':').append(n[1]).append(':').append(n[2]));
+            if (w.length() == 0) p.remove(PREF_SCREEN + "widths." + key);
+            else p.setProperty(PREF_SCREEN + "widths." + key, w.toString());
+        }
     }
 
     // == v9: Pro PoS column picker ========================================
@@ -4237,20 +4423,24 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
         // Remove all current view columns.
         while (cm.getColumnCount() > 0) cm.removeColumn(cm.getColumn(0));
 
-        // Add back, in model order, every column that is not engine-hidden and not
-        // user-hidden. Stamp each TableColumn's identifier with its model index so
+        // Add back, in the order last shown (Q79; model order until a title is dragged), every column
+        // that is not engine-hidden and not user-hidden. Stamp each TableColumn's identifier with its model index so
         // width preservation and future rebuilds stay correct.
         // v4 2026-12-24 (Q67): Lump spend is the last model column but shows after Medical.
-        for (int mi : proColumnOrder()) {
+        List<Integer> offered = proColumnOrder();
+        for (int mi : fullColOrder(tblPro)) {
+            if (!offered.contains(mi)) continue;         // Lump spend, without a lump
             if (mi == PRO_RATE_DRIFT_COL) continue;      // engine-hidden, always
             if (proHiddenCols.contains(mi)) continue;    // user-hidden
             javax.swing.table.TableColumn tc = new javax.swing.table.TableColumn(mi);
             tc.setIdentifier(Integer.valueOf(mi));
             tc.setHeaderValue(tblProModel.getColumnName(mi));
             cm.addColumn(tc);
-            // v4 2026-12-27 (Q77): a column that comes back into view is fitted.
+            // v4 2026-12-27 (Q77, Q79): a column that comes back into view is fitted, or as wide as
+            // it was set by hand.
+            int pin = pinnedWidth(tblPro, mi);
             tc.setPreferredWidth(widthByModel.containsKey(mi) ? widthByModel.get(mi)
-                    : fitWidth(tblPro, cm.getColumnCount() - 1));
+                    : pin > 0 ? pin : fitWidth(tblPro, cm.getColumnCount() - 1));
         }
         tblPro.getTableHeader().repaint();
         tblPro.revalidate();
@@ -4263,7 +4453,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
     // v11 2026-09-27: Protecting a column LOCKS its current Show state -- it disables the Show
     // box without altering it, so a hidden column stays hidden and a shown column
     // stays shown. Reset restores visibility for unprotected columns only. OK
-    // applies and is picked up by the next save into the .ilscen file.
+    // applies, and the choice stays for every scenario and every start (Q79).
     private void showProColumnPicker() {
         if (tblProModel == null) return;
         int n = tblProModel.getColumnCount();
@@ -4316,7 +4506,9 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
         sp.getVerticalScrollBar().setUnitIncrement(18);
 
         javax.swing.JButton reset = new javax.swing.JButton("Reset (show all)");
+        final boolean[] ownOrder = { false };   // v4 2026-12-27 (Q79): Reset also undoes dragged titles
         reset.addActionListener(e -> {
+            ownOrder[0] = true;
             for (int mi = 0; mi < n; mi++) {
                 if (showBox[mi] == null) continue;
                 // v11 2026-09-27: protection means "do not touch this one" -- so Reset restores
@@ -4331,11 +4523,18 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
         wrap.add(new JLabel("<html><b>Choose which Pro PoS columns to show.</b><br>"
                 + "<b>Protect</b> locks a column's current setting &mdash; shown stays shown,<br>"
                 + "hidden stays hidden &mdash; so it cannot be changed by accident or by<br>"
-                + "Reset. Untick Protect to release it. Saved into the scenario<br>"
-                + "(.ilscen) file.</html>"), BorderLayout.NORTH);
+                + "Reset. Untick Protect to release it. Remembered the next time<br>"
+                + "you start the program.<br><br>"
+                + "<b>Column widths:</b> drag the right edge of a column title to set a<br>"
+                + "width. It stays that way until you change it. Double-click the edge<br>"
+                + "to go back to fitting the title and amounts. This works on all<br>"
+                + "four result tables.</html>"), BorderLayout.NORTH);   // v4 2026-12-27 (Q79)
         wrap.add(sp, BorderLayout.CENTER);
         JPanel south = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT));
         south.add(reset);
+        javax.swing.JButton fitAll = new javax.swing.JButton("Fit all columns");   // v4 2026-12-27 (Q79)
+        fitAll.addActionListener(e -> fitAllColumns());
+        south.add(fitAll);
         wrap.add(south, BorderLayout.SOUTH);
 
         int res = javax.swing.JOptionPane.showConfirmDialog(
@@ -4356,7 +4555,10 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
         // v11 2026-09-27: no removeAll. A protected column keeps whatever the user chose, hidden
         // included -- that is the whole point of protecting it.
         normaliseColumnSets(proHiddenCols, proProtectedCols);
+        if (ownOrder[0]) colOrder.remove("pro");
         applyProColumnVisibility();
+        proColsKept = true;   // v4 2026-12-27 (Q79)
+        saveScreen();
     }
 
     private JLabel boldLabel(String s) {
@@ -7338,8 +7540,9 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
             @Override protected JTableHeader createDefaultTableHeader() {
                 return new JTableHeader(columnModel) {
                     @Override public String getToolTipText(java.awt.event.MouseEvent e) {
-                        int vCol = columnAtPoint(e.getPoint());
-                        if (vCol == OCOL_WHY) {
+                        // v4 2026-12-27 (Q79): the column itself, wherever its title was dragged to
+                        int mCol = getTable().convertColumnIndexToModel(columnAtPoint(e.getPoint()));
+                        if (mCol == OCOL_WHY) {
                             return "<html><b>Why</b><br>"
                                     + "The constraint that decided this row's rank,"
                                     + " and how far it missed.<br>"
@@ -7350,7 +7553,6 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                                     + "</html>";
                         }
                         // v12 2026-10-11: the ranking measures and the two SS columns.
-                        int mCol = (vCol >= 0) ? getTable().convertColumnIndexToModel(vCol) : -1;
                         String tip = optHeaderTip(mCol);
                         if (tip != null) return tip;
                         return super.getToolTipText(e);
@@ -7359,15 +7561,15 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
             }
             @Override public String getToolTipText(java.awt.event.MouseEvent e) {
                 int vRow = rowAtPoint(e.getPoint());
-                int vCol = columnAtPoint(e.getPoint());
+                int col = convertColumnIndexToModel(columnAtPoint(e.getPoint()));   // v4 2026-12-27 (Q79)
                 if (vRow >= 0 && vRow < optRowResults.size()) {
                     SsOptResult r = optRowResults.get(vRow);
                     // v11: the verdict is now reachable from every column that can
                     // CAUSE a failure. Pre-v11 only Feasibility min answered, so
                     // hovering the column responsible for the miss gave nothing.
-                    if (vCol == OCOL_FEASMIN || vCol == OCOL_WHY) return feasibilityTooltip(r);
-                    if (vCol == OCOL_POS || vCol == OCOL_GOGO || vCol == OCOL_SLOWGO)
-                        return columnTooltip(r, vCol);
+                    if (col == OCOL_FEASMIN || col == OCOL_WHY) return feasibilityTooltip(r);
+                    if (col == OCOL_POS || col == OCOL_GOGO || col == OCOL_SLOWGO)
+                        return columnTooltip(r, col);
                 }
                 return super.getToolTipText(e);
             }
@@ -7385,8 +7587,8 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
         // Survivor SS (what delay buys), so the trade-off reads without a dialog.
         // v11 2026-09-27: "Verified" is gone -- every row is full fidelity. Two new columns
         // carry the rank metric and its tie-break.
+        keepColumns(tblOpt, "opt");   // v4 2026-12-27 (Q79)
         fitColumns(tblOpt, false);   // v4 2026-12-27 (Q77)
-        fitOnDoubleClick(tblOpt);
 
         // Row coloring: gold/silver/bronze for the top 3; infeasible rows tinted.
         // The "Feasibility min" column (index 4) is additionally shaded green (pass)
@@ -7403,6 +7605,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
             @Override public java.awt.Component getTableCellRendererComponent(
                     JTable t, Object v, boolean sel, boolean foc, int row, int col) {
                 java.awt.Component c = super.getTableCellRendererComponent(t,v,sel,foc,row,col);
+                col = t.convertColumnIndexToModel(col);   // v4 2026-12-27 (Q79)
                 boolean feas = row < optRowResults.size() && optRowResults.get(row).feasible;
                 if (!sel) {
                     Object ro = tblOptModel.getValueAt(row, OCOL_RANK);
@@ -7452,7 +7655,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
                 if (popupHandled || e.isPopupTrigger()) return;
                 if (!SwingUtilities.isLeftMouseButton(e)) return;
                 int row = tblOpt.rowAtPoint(e.getPoint());
-                int col = tblOpt.columnAtPoint(e.getPoint());
+                int col = tblOpt.convertColumnIndexToModel(tblOpt.columnAtPoint(e.getPoint()));   // v4 2026-12-27 (Q79)
                 if (row < 0) return;
                 if (col == OCOL_WHY) { openWhyAt(e); return; }
                 if (col == OCOL_RANK || col == OCOL_USER || col == OCOL_SPOUSE) {
@@ -7624,10 +7827,12 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
     // v12: app preferences (not scenario data). Best-effort, like panelstate.prefs.
     private void loadAppPrefs() {
         java.io.File f = new java.io.File(APPPREFS_FILE);
+        savedFontDelta = fontDelta;   // v4 2026-12-27 (Q79)
         if (!f.exists()) return;
         java.util.Properties p = new java.util.Properties();
         try (java.io.FileInputStream in = new java.io.FileInputStream(f)) {
             p.load(in);
+            loadScreen(p);   // v4 2026-12-27 (Q79)
             String v = p.getProperty(PREF_LEAVE_FREE);
             if (v != null) optLeaveFree = clampLeaveFree(Integer.parseInt(v.trim()));
             String pv = p.getProperty(PREF_PRO_LEAVE_FREE);   // v1 2026-10-25 (Q15)
@@ -7644,6 +7849,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
         }
         p.setProperty(PREF_LEAVE_FREE, String.valueOf(optLeaveFree));
         p.setProperty(PREF_PRO_LEAVE_FREE, String.valueOf(proLeaveFree));   // v1 2026-10-25 (Q15)
+        if (screenReady && !batchWindow) storeScreen(p);   // v4 2026-12-27 (Q79)
         try (java.io.FileOutputStream out = new java.io.FileOutputStream(f)) {
             p.store(out, APP_NAME + " app preferences (not scenario data)");   // v3 2026-11-25 (Q58)
         } catch (Exception ignored) { }
@@ -7781,8 +7987,8 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
         tblStress.setSelectionBackground(new Color(190, 220, 255));
         tblStress.setSelectionForeground(Color.BLACK);   // v4 2026-12-26 (Q74): Nimbus uses white
 
+        keepColumns(tblStress, "stress");   // v4 2026-12-27 (Q79)
         fitColumns(tblStress, false);   // v4 2026-12-27 (Q77)
-        fitOnDoubleClick(tblStress);
 
         // Coloring: survived/recovered green tones; not-recovered amber (NOT red).
         tblStress.setDefaultRenderer(Object.class, new DefaultTableCellRenderer() {
@@ -7791,6 +7997,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
             @Override public java.awt.Component getTableCellRendererComponent(
                     JTable t, Object v, boolean sel, boolean foc, int row, int col) {
                 java.awt.Component c = super.getTableCellRendererComponent(t, v, sel, foc, row, col);
+                col = t.convertColumnIndexToModel(col);   // v4 2026-12-27 (Q79)
                 if (!sel) {
                     c.setBackground(Color.WHITE);
                     // v1 2026-10-23 (Q5): Survived is column 8 and Yrs to Recover column 6 --
@@ -11680,8 +11887,8 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
         props.setProperty("mc.reRandomize",         String.valueOf(chkRandomize.isSelected()));
         props.setProperty("opt.scenario",           String.valueOf(
                 cmbScenario != null ? cmbScenario.getSelectedIndex() : 0));
-        // v9: per-scenario Pro PoS column view (model indices, CSV). Absent keys on
-        // load mean "show all" (pre-v9 behavior), so old files are unaffected.
+        // v9: the Pro PoS column view (model indices, CSV). v4 2026-12-27 (Q79): read again only by a
+        // program that has no column setup of its own yet, and by v3.
         props.setProperty("view.proHiddenCols",    csvOfInts(proHiddenCols));
         props.setProperty("view.proProtectedCols", csvOfInts(proProtectedCols));
         // v9: SS Optimizer objective inputs (this tab only). Persisted per-scenario
@@ -12037,11 +12244,12 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
         updateAgeLabels();
         updateAccountTotal();
         updateSSBenefitNote();
-        // v9: restore the per-scenario Pro PoS column view. Missing keys -> show
-        // all (old files). Protected always wins over hidden. User Age + Cal yr
-        // default protected if the file predates the protected key.
-        if (props.getProperty("view.proHiddenCols") != null
-                || props.getProperty("view.proProtectedCols") != null) {
+        // v4 2026-12-27 (Q79): one column setup for every scenario. A scenario's own column view is
+        // used once, by a program that has none yet, and the program keeps it from then on.
+        // v9: Protected always wins over hidden. User Age + Cal yr default protected if the
+        // file predates the protected key.
+        if (!proColsKept && (props.getProperty("view.proHiddenCols") != null
+                || props.getProperty("view.proProtectedCols") != null)) {
             proProtectedCols.clear();
             proProtectedCols.addAll(intsOfCsv(props.getProperty("view.proProtectedCols", "0,1")));
             proHiddenCols.clear();
@@ -12050,6 +12258,8 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
             // visible here undid the user's choice on every scenario load.
             normaliseColumnSets(proHiddenCols, proProtectedCols);
             applyProColumnVisibility();
+            proColsKept = true;
+            saveScreen();
         }
         // v9: restore SS Optimizer objective inputs (missing keys keep defaults).
         setSpinnerIfPresent(spOptGoGoFloor,   props, "opt.goGoFloor");
@@ -12076,8 +12286,8 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
             progressBar.setString("Loaded: " + file.getName() + " -- " + desc + warnMsg);
     }
 
-    // v9: small CSV <-> Set<Integer> helpers for the per-scenario column view.
-    private static String csvOfInts(java.util.Set<Integer> s) {
+    // v9: small CSV <-> Integer helpers for the column view.
+    private static String csvOfInts(java.util.Collection<Integer> s) {
         StringBuilder sb = new StringBuilder();
         for (Integer i : s) { if (sb.length() > 0) sb.append(','); sb.append(i); }
         return sb.toString();
@@ -16402,14 +16612,15 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
         tblGk.setSelectionForeground(Color.BLACK);   // v4 2026-12-26 (Q74): Nimbus uses white
         tblGk.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
 
-        // col 6 (Rate drift) is hidden: width 0
-        TableColumn gkDrift = tblGk.getColumnModel().getColumn(6);
-        gkDrift.setMinWidth(0); gkDrift.setMaxWidth(0);
+        // "Rules (raw)" (model column 6) is never shown. v4 2026-12-27 (Q79): out of the view, not at
+        // width 0 -- there it caught the right half of the edge after Wd %, which then did not drag.
+        TableColumn gkRulesRaw = tblGk.getColumnModel().getColumn(6);
         // v4 2026-12-24 (Q67): out of the view until a run has a lump (showGkLumpColumn).
         gkLumpColumn = tblGk.getColumnModel().getColumn(GK_COL_LUMP);
         tblGk.getColumnModel().removeColumn(gkLumpColumn);
+        tblGk.getColumnModel().removeColumn(gkRulesRaw);
+        keepColumns(tblGk, "gk");    // v4 2026-12-27 (Q79)
         fitColumns(tblGk, false);   // v4 2026-12-27 (Q77)
-        fitOnDoubleClick(tblGk);
 
         // Header tooltips
         JTableHeader gkHeader = tblGk.getTableHeader();
@@ -19813,6 +20024,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
         if (show) {
             cm.addColumn(gkLumpColumn);
             cm.moveColumn(cm.getColumnCount() - 1, tblGk.convertColumnIndexToView(13) + 1);   // after Medical
+            applyColOrder(tblGk);   // v4 2026-12-27 (Q79)
         } else cm.removeColumn(gkLumpColumn);
     }
 
@@ -20697,7 +20909,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
         applyFontRecursive(root, fontDelta);
         if (root instanceof java.awt.Window w) { w.pack(); w.revalidate(); }
         rescaleTableRowHeight(tblPro);
-        // v4 2026-12-27 (Q77): titles and amounts still fit at the new size
+        // v4 2026-12-27 (Q77): titles and amounts still fit at the new size; pinned widths scale (Q79)
         for (JTable t : new JTable[]{tblPro, tblGk, tblOpt, tblStress}) fitColumns(t, true);
     }
 
@@ -20761,6 +20973,7 @@ public class RiskBased_OptSocSec_v4 extends JFrame {
             else SwingUtilities.invokeAndWait(build);
             if (boom[0] != null) throw boom[0];
             RiskBased_OptSocSec_v4 app = holder[0];
+            app.batchWindow = true;   // v4 2026-12-27 (Q79)
             // v4 2026-12-26 (Q71, Finding 25): load on the event thread, behind the start-up steps the
             // window queued. One of them sets the default life expectancies; loaded from this
             // thread, the plan's own could be overwritten.
