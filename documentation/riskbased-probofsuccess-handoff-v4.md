@@ -1,4 +1,4 @@
-# RiskBased_ProbOfSuccess handoff -- v4 (started Dec 24, 2026, 4:51 PM MST; updated Dec 27, 2026, 3:29 PM MST)
+# RiskBased_ProbOfSuccess handoff -- v4 (started Dec 24, 2026, 4:51 PM MST; updated Dec 27, 2026, 5:50 PM MST)
 
 Start here for `RiskBased_OptSocSec_v4`. The v3 history (Q60-Q66, Findings 17-22, every v3 build) is in
 `claude/riskbased-probofsuccess-handoff-v3.md`; the v2 history (Q18-Q59, Findings 1-16) is in
@@ -13,7 +13,8 @@ it to git under the same name each time.
 
 | Build | Stamp | SHA-256 | Lines |
 |---|---|---|---|
-| **v4 current** `RiskBased_OptSocSec_v4.java` (Q77, Q78) | Sunday, December 27, 2026 at 2:35 PM MST (UTC-7) | 6bdea8afcfe405d064df05940b4e688973e494e26ae9aa54eb75a6ec9f9ef242 | 20,911 |
+| **v4 current** `RiskBased_OptSocSec_v4.java` (Q79) | Sunday, December 27, 2026 at 5:31 PM MST (UTC-7) | 75b2dd5a6131213625540ef21b9fc6e01c34ddbcd9490902e66fd0eeb892ed66 | 21,124 |
+| Q77, Q78 | Sunday, December 27, 2026 at 2:35 PM MST | 6bdea8afcfe405d064df05940b4e688973e494e26ae9aa54eb75a6ec9f9ef242 | 20,911 |
 | Q75, Q76 | Sunday, December 27, 2026 at 1:43 PM MST | da91d20e8b2439fc6a6b9f9192f7ed508c2e9578de446ec2f05b437b3de28f84 | 20,900 |
 | Q71, Q72, Q74 | Saturday, December 26, 2026 at 10:04 AM MST | fb24684ef750259fa7039a04e1323746d35fa2946e8d8515575ef874bc96c000 | 20,857 |
 | Q67, Q69, Q70 | Thursday, December 24, 2026 at 8:51 PM MST | 7b9ca5076ca948d82c810196bfe57b531af1bfd57de669ce2f47ab74d6c43319 | 20,836 |
@@ -29,9 +30,10 @@ it to git under the same name each time.
 - Keep the header "Last modified" line (line 3) and `BUILD_STAMP` (line 118) identical; the stamp is the build time in
   Phoenix time. Never stamp a scratch or kit file with a future time (check `date` right before writing a stamp).
 - Change markers: existing `// v2 2026-...` and `// v3 2026-...` markers stay; new ones read `// v4 2026-MM-DD (Qnn)`.
-- Numbering continues: next queue item **Q79** (Q71 = Finding 25, Q72 = Finding 24, Q73 = file split,
+- Numbering continues: next queue item **Q80** (Q71 = Finding 25, Q72 = Finding 24, Q73 = file split,
   Q74 = selected-row text, Q75 = 2027 brackets and IRMAA in Assumptions, Q76 = Pro PoS column titles,
-  Q77 = columns fit their content, Q78 = "(2026)" in section 6), next finding **28**.
+  Q77 = columns fit their content, Q78 = "(2026)" in section 6, Q79 = pinned widths and the
+  remembered screen), next finding **30**.
 - The JAR is named after the main class: `RiskBased_OptSocSec_v4.jar`. In IntelliJ the v4 artifact needs its own
   MANIFEST.MF (e.g. `manifests/v4`), Main-Class `com.hiflite.riskbased_optsocsec.RiskBased_OptSocSec_v4`.
 
@@ -67,6 +69,37 @@ going back is one command. It can go one file at a time, the Assumptions text fi
 TaxEngine 1,600, Assumptions text 2,400, main file 13,800. New top-level classes need the `_v4` ending, because v5 would share the package. The screens share
 about 240 fields, so they stay together. No outside libraries (about 300 of 20,836 lines are generic).
 
+### Built Dec 27, 2026 (5:31 PM) -- Q79 pinned column widths, and the screen comes back as it was left
+
+Asked by Bob Dec 27, 4:03 PM: "I'd like the screen to come up exactly as I had left it during the last session." Agreed 4:16-4:38 PM. Screen only; no plan number changes.
+It replaces the Q77 rule that a run undoes widths set by hand.
+
+- **Pinned widths, all four result tables.** A column whose title edge is dragged keeps that width through runs, scenario loads, the dollar switch and restarts. The
+  other columns keep fitting themselves (Q77). A double-click on the edge releases and fits that column; the new button **Fit all columns** in the "Columns..."
+  window does it for all four tables at once, without waiting for OK. A new text size scales a pinned width. Known and accepted: a pinned column does not grow,
+  so a larger amount later can be cut off ("$1,95...").
+- **Remembered between sessions** in `app.prefs` (keys `screen.*`), never in a scenario: Pro PoS columns on/off and Protect, column widths and column order of
+  the four tables, text size, the divider beside the inputs, the open tab. Saved at each change (the divider 0.4 s after it stops) and when the window closes.
+- **Bob's decisions.** (1) One column setup for every scenario: a scenario's own `view.*` choices are read ONCE, by a program that has none yet (or until he
+  presses OK in "Columns..."); they are still written, for v3. (2) The program does NOT reopen the last scenario: there is no "New Scenario" button, so starting
+  it is the only way to get the default inputs. (3) Input cards still all start closed (Q43 stands). The dollar switch is not remembered (not asked).
+- **Column order.** Titles could already be dragged, but the order was lost at the next hide or load. "Reset (show all)" plus OK also puts the Pro PoS order back.
+  Because an order now lasts, the SS Optimizer's and Stress Test's cell colors, tooltips and clicks were moved from screen positions to the columns themselves.
+- **GK.** "Rules (raw)" (model column 6) is out of the view instead of at width 0, where it caught the right half of the edge after Wd %, which then did not drag.
+- **Wording** (approved 4:16 PM), in the button's tooltip and in the window: "**Column widths:** drag the right edge of a column title to set a width. It stays that way
+  until you change it. Double-click the edge to go back to fitting the title and amounts. This works on all four result tables." and "Remembered the next time you
+  start the program." in place of "Saved into the scenario file."
+- **Code.** One block above `applyProColumnVisibility`: `keepColumns(table, name)` (the mouse listener), `pinnedWidth`, `fitAllColumns`, `fullColOrder`, `applyColOrder`,
+  `restoreScreen`, `saveScreen`, `loadScreen`, `storeScreen`; fields `pinnedCols`, `colOrder`, `proColsKept`. `--batch` never saves the screen (`batchWindow`).
+  Table titles join the window only when it is shown, so `restoreScreen` sizes their text itself.
+
+**Verification:** 21 warnings, same kinds; ASCII-clean; SCORER_VERSION stays 26; harness A-S byte-identical; mdiff: only screen methods (the four table builders, the column block,
+`applyFonts`, `applyProColumnVisibility`, `showProColumnPicker`, `showGkLumpColumn`, the constructor, `loadAppPrefs` / `saveAppPrefs`, `loadScenarioFromFile`, `saveScenario`,
+`runHeadlessBatch`, the callers of `fitColumns`, the SS Optimizer and Stress Test renderers) and the stamp users. GuiQ79 51/51: real mouse, a real restart (all on-screen
+text sizes, widths, orders, divider and tab the same as before it), a killed program, `--batch`, a damaged `app.prefs`. It caught one bug before delivery: table titles came
+back at the default text size. The full set (34 tests) compared with the saved 2:35 PM results: only the new texts, GK's missing hidden column, build stamps, run times and
+GuiQ48's known noise differ. Real 2x pictures checked.
+
 ### Built Dec 27, 2026 (2:35 PM) -- Q77 columns fit their content, Q78 "(2026)" in section 6
 
 Asked by Bob Dec 27, 2:23 PM as his fix for Finding 27; "yes to all four, regenerate" 2:32 PM. Screen only; no plan number changes.
@@ -75,6 +108,7 @@ Asked by Bob Dec 27, 2:23 PM as his fix for Finding 27; "yes to all four, regene
   current text size; widths set by hand are undone. In between: drag a title's edge (Swing's own), or double-click the edge to fit the column on its left. A
   text-size change or the Today's $ / Future $ switch without a run only WIDENS the columns that no longer fit. Before the first run the columns fit their
   titles. The SS Optimizer and Stress Test tables fit when their own runs finish; a new ranking measure or floor only widens. Widths are not saved.
+  **Changed the same day by Q79: widths set by hand stay and are saved.**
 - **Code.** `fitWidth`, `fitColumns(table, widenOnly)`, `fitOnDoubleClick`, `columnAtEdge` (Swing's 3-pixel zone; skips GK's hidden column 6). They replace every fixed width:
   `PRO_COL_WIDTHS` (Q72), `proOpeningWidth` / `widenProColumns` (Q76) and the GK, SS Optimizer and Stress Test width lists are gone. A new column needs no width.
 - **Wording added** (approved): the "Columns..." button's tooltip on the Pro PoS tab: "**Column widths:** drag the right edge of a column title to resize the column, or
@@ -242,6 +276,8 @@ identical; GuiQ66 8/8 on v4; the SS Optimizer fingerprints of the Nov 19 and Dec
 | Finding 24 | Cosmetic, on every build checked (v4 5:44 PM and 8:51 PM): the Pro PoS table opens with every column 75 px wide, so Portfolio bal reads "$1,950,...". The intended widths (120 for Portfolio bal) are set, then lost when `applyProColumnVisibility()` runs before the table is laid out (it reads getWidth, not the preferred width). CLOSED by Q72 (Dec 26). |
 | Finding 25 | Old bug, found Dec 24, 2026 after the 8:51 PM build was frozen; on the 5:44 PM build too (1 of 25 loads) and in 3 of 9 `--batch` runs of the lump plan on the 8:51 PM build. `--batch` sometimes scores the plan with the wrong life expectancies (seen: spouse 87 instead of 95, so 29 plan years instead of 31 and another PASS/fail). Cause: `runHeadlessBatch` loads the scenario on the main thread while the window's own start-up step (`updatePlanAgeDefaults`, queued in `buildInputPanel`) is still waiting on the event thread and then overwrites the loaded ages. The program itself is safe: a person loads long after that step. A wrong run is saved under another fingerprint, so the program never shows it as this plan's result. CLOSED by Q71 (Dec 26). Kit test: BatchSlow. |
 | Finding 27 | Old, cosmetic, found Dec 27, 2026: at the largest text sizes some Pro PoS FIGURES are cut off, because the widths are set for the default size (+2). Dec 8 plan, every column on: none at +4 or below, 26 at +5, 63 at +6 (the Dec 26 build: 19 at +3, 128 at +6). CLOSED by Q77 (Dec 27). |
+| Finding 28 | Old, cosmetic, found Dec 27, 2026: after a trip to a small text size (-3 or below) and back to +2, table text is too large (13/12 before; 14 after -4, 16 after -6), because `applyFontRecursive` never goes below 8 and then adds the full step back. A restart cures it. Not fixed; reported to Bob Dec 27. |
+| Finding 29 | Text, found Dec 27, 2026: the Font size adjustment tooltip says "Range: -4 to +4"; the control goes from -6 to +6. Not fixed; reported to Bob Dec 27. |
 | Finding 21 | Test display only (window growth under Xvfb after a font change); Bob's desktop unaffected. Testing note. |
 | Q41 | Puerto Rico in the Tax Engine state list, for Bob's friend: sized Nov 17, not agreed (details in the old handoff). |
 | Plan notes | `claude/plan-notes-manual-actions.md`: (1) stop conversions by hand with about $65,000-$80,000 left in Traditional (manual, last year only; not to be automated); (2) Nov 28 fill-setting sweep -- keep top of 22% + IRMAA Standard; (3) $10,000 conversion buffer. |
@@ -285,6 +321,8 @@ nominal of each conversion in the torpedo zone); 2043-2057 below the cap (20-32%
 - **Lump spend column (Q67).** Model column 32 on Pro PoS (`COL_LUMP`), shown right after Medical through `proColumnOrder`; model column 24
   on GK (`GK_COL_LUMP`). It is the last model column, so code and tests that use the old column numbers still work.
 - **Renderers get VIEW columns.** `getTableCellRendererComponent` passes the view index; convert it before testing column numbers (Finding 26).
+- **Remembered screen in tests (Q79).** Tests that share one `-Duser.home` now also share widths, order, text size, divider and tab. Use a fresh home, or expect them.
+  `fitColumns` is no longer static. v3 keeps the `screen.*` keys when it saves its own settings to the shared `app.prefs`.
 - **`fanYearGap` has 20 parameters** and `tableYearGap` two more than before Q67; a test that calls them by reflection must pass
   `lumpTrad, lumpNet` (0, 0 = no lump).
 - **Loading a plan in code (Finding 25).** The window queues start-up steps that reset both life expectancies. Load in a second event-thread
@@ -317,11 +355,11 @@ nominal of each conversion in the torpedo zone); 2043-2057 below the cap (20-32%
 
 ## 5. Verifying a build
 
-- Test kit `riskbased_probofsuccess_testkit_20261227b.tar.gz` (sent to Bob Dec 27, after the 2:35 PM build, to add to the Project; workspace copy
+- Test kit `riskbased_probofsuccess_testkit_20261227c.tar.gz` (sent to Bob Dec 27, after the 5:31 PM build, to add to the Project; workspace copy
   /home/claude/kit5). Default class v4 (`APPCLASS=..._v3` for v3); zero-diff baseline `out/v4base_A..S.txt` from the Dec 24, 8:51 PM build, still valid (A-Q without the
-  `lump*` and `convTaxState` fields equal the v3 kits' `v3base_*`). **`results/` holds what every GUI test printed on the Dec 27, 2:35 PM build, and
+  `lump*` and `convTaxState` fields equal the v3 kits' `v3base_*`). **`results/` holds what every GUI test printed on the Dec 27, 5:31 PM build, and
   `run_suite.sh` runs the whole set on a new build and saves it the same way. Compare the two folders; do not run the old build again.** `ONLY='GuiQ7|Batch'`
-  picks tests. New: GuiQ77 (moves the real mouse; if it fails under load, run it alone). GuiQ75. From Dec 26: GuiQ74, BatchSlow. From the Dec 24 kits: LumpTie, LumpRun, GuiQ67, ShotQ67, harness scenarios R and S, BatchLoad, GuiQ68 (every on-screen text, old build vs new), OptRunSeed (OptRun with Re-randomize off), GuiQ59 follows the version of the class
+  picks tests. New: GuiQ79 (real mouse, real restarts). GuiQ77 (moves the real mouse; if it fails under load, run it alone). GuiQ75. From Dec 26: GuiQ74, BatchSlow. From the Dec 24 kits: LumpTie, LumpRun, GuiQ67, ShotQ67, harness scenarios R and S, BatchLoad, GuiQ68 (every on-screen text, old build vs new), OptRunSeed (OptRun with Re-randomize off), GuiQ59 follows the version of the class
   under test, mdiff.py compares builds of different versions. It holds everything the earlier kits do. README lists the
   GUI tests and which older ones fail on every build. `run_gui.sh <classes> <Test> [java opts] [-- args]`, `GUI_HOME=<dir>` to
   keep one home across runs. GuiQ65 copies files into /tmp/q65: run one at a time.
